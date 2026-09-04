@@ -1,0 +1,130 @@
+import { describe, expect, it } from "vitest";
+
+import { TpAsciidocParser } from "../src/parser.js";
+
+describe("web-component extension", () => {
+	it("renders a block component with AsciiDoc attributes", async () => {
+		const parser = new TpAsciidocParser();
+		const html = await parser.render(
+			"[tp-card.notice%open#demo,variant=info]\n--\nHello, *component*.\n--",
+		);
+
+		expect(html).toBe(
+			'<tp-card id="demo" class="notice" variant="info" open><p>Hello, <strong>component</strong>.</p></tp-card>',
+		);
+	});
+
+	it("uses div as the default block element", async () => {
+		const parser = new TpAsciidocParser();
+		const html = await parser.render("--\nDefault container.\n--");
+
+		expect(html).toBe("<div><p>Default container.</p></div>");
+	});
+
+	it("supports nested components by using an example block as the outer delimiter", async () => {
+		const parser = new TpAsciidocParser();
+		const html = await parser.render(`[tp-asciidoc]
+--
+[script,type="tp/asciidoc"]
+------
+= Document Title
+:showtitle:
+:toc:
+
+Preamble.
+
+== Section title
+
+Content.
+------
+--`);
+
+		expect(html).toContain('<tp-asciidoc><script type="tp/asciidoc">');
+		expect(html).toContain(":showtitle:\n:toc:\n\nPreamble.");
+		expect(html).toContain("== Section title");
+		expect(html).toContain("</script></tp-asciidoc>");
+	});
+
+	it("renders inline and void elements without a web-component macro", async () => {
+		const parser = new TpAsciidocParser();
+		const html = await parser.render(
+			"Choose [button.primary#continue]#Continue#, [tp-badge.success]#ready#, or [input.field%disabled]#ignored#.",
+		);
+
+		expect(html).toContain(
+			'<button id="continue" class="primary">Continue</button>',
+		);
+		expect(html).toContain('<tp-badge class="success">ready</tp-badge>');
+		expect(html).toContain('<input class="field" disabled>');
+	});
+
+	it("preserves named attributes on inline web components", async () => {
+		const parser = new TpAsciidocParser();
+		const html = await parser.render(
+			'Build status: [tp-badge,variant="success",pill]#Ready#.',
+		);
+
+		expect(html).toBe(
+			'<p>Build status: <tp-badge variant="success" pill>Ready</tp-badge>.</p>',
+		);
+	});
+
+	it("renders standard HTML elements as inline and block components", async () => {
+		const parser = new TpAsciidocParser();
+		const html = await parser.render(`[section.notice]
+====
+An inline [mark]#highlight#, an image [img,src=icon.svg,alt=Icon]#ignored#, and a selector [select]#Choice#.
+====`);
+
+		expect(html).toContain('<section class="notice">');
+		expect(html).toContain("<mark>highlight</mark>");
+		expect(html).toContain("<img");
+		expect(html).toContain("<select>Choice</select>");
+	});
+
+	it("renders ruby helpers inline and param as a void block element", async () => {
+		const parser = new TpAsciidocParser();
+		const html = await parser.render(`[ruby]#漢# [rp]#(# [rt]#kan#
+
+[param,name=quality,value=high]
+====
+ignored
+====`);
+
+		expect(html).toContain("<ruby>漢</ruby>");
+		expect(html).toContain("<rp>(</rp>");
+		expect(html).toContain("<rt>kan</rt>");
+		expect(html).toContain('<param name="quality" value="high">');
+		expect(html).not.toContain("</param>");
+	});
+
+	it("preserves raw script source in an example block", async () => {
+		const parser = new TpAsciidocParser();
+		const html = await parser.render(`[script,type="tp/asciidoc"]
+====
+= Document title
+
+Content with *AsciiDoc* markup.
+====`);
+
+		expect(html).toBe(`<script type="tp/asciidoc">= Document title
+
+Content with *AsciiDoc* markup.</script>`);
+	});
+
+	it("preserves every raw-text standard element in block form", async () => {
+		const parser = new TpAsciidocParser();
+		const html = await parser.render(`[textarea,rows=3]
+====
+Text with *literal* markup.
+====
+
+[template]
+====
+<tp-card>Template content</tp-card>
+====`);
+
+		expect(html).toContain('<textarea rows="3">Text with *literal* markup.</textarea>');
+		expect(html).toContain('<template><tp-card>Template content</tp-card></template>');
+	});
+});

@@ -1,0 +1,1113 @@
+= Asciidoctor.js v4 — comparaison des convertisseurs
+:toc:
+:toclevels: 2
+:showtitle:
+
+hello 
+
+Ce document est généré par `scripts/compare.ts`.
+Chaque ligne utilise le même source AsciiDoc avec les deux convertisseurs.
+
+[cols="1,2,2",options="header"]
+|===
+| Nœud
+| Html5Converter
+| SemanticHtml5Converter
+
+a| *document*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+= Document title
+:stylesheet!:
+
+A paragraph.
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor.js 4.0.6">
+<title>Document title</title>
+</head>
+<body class="article">
+<div id="header">
+<h1>Document title</h1>
+</div>
+<div id="content">
+<div class="paragraph">
+<p>A paragraph.</p>
+</div>
+</div>
+<div id="footer">
+<div id="footer-text">
+Last updated 2026-07-28 12:12:52 +0200
+</div>
+</div>
+</body>
+</html>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="generator" content="Asciidoctor.js 4.0.6">
+<title>Document title</title>
+</head>
+<body class="article">
+<header>
+<h1>Document title</h1>
+</header>
+<main>
+<p>A paragraph.</p>
+</main>
+<footer>
+<div id="footer-text">
+Last updated 2026-07-28 12:12:52 +0200
+</div>
+</main>
+</body>
+</html>
+....
+
+a| *embedded*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+= Document title
+
+A paragraph.
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="paragraph">
+<p>A paragraph.</p>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<p>A paragraph.</p>
+....
+
+a| *outline*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+:toc:
+
+== First section
+
+=== Child section
+
+Content.
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div id="toc" class="toc">
+<div id="toctitle">Table of Contents</div>
+<ul class="sectlevel1">
+<li><a href="#_first_section">First section</a>
+<ul class="sectlevel2">
+<li><a href="#_child_section">Child section</a></li>
+</ul>
+</li>
+</ul>
+</div>
+<div class="sect1">
+<h2 id="_first_section">First section</h2>
+<div class="sectionbody">
+<div class="sect2">
+<h3 id="_child_section">Child section</h3>
+<div class="paragraph">
+<p>Content.</p>
+</div>
+</div>
+</div>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<nav id="toc" class="toc">
+<div id="toctitle">Table of Contents</nav>
+<ul class="sectlevel1">
+<li><a href="#_first_section">First section</a>
+<ul class="sectlevel2">
+<li><a href="#_child_section">Child section</a></li>
+</ul>
+</li>
+</ul>
+</nav>
+<section class="sect1">
+<h2 id="_first_section">First section</h2>
+<section class="sect2">
+<h3 id="_child_section">Child section</h3>
+<p>Content.</p>
+</section>
+</section>
+....
+
+a| *section*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+== Section title
+
+Section content.
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="sect1">
+<h2 id="_section_title">Section title</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Section content.</p>
+</div>
+</div>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<section class="sect1">
+<h2 id="_section_title">Section title</h2>
+<p>Section content.</p>
+</section>
+....
+
+a| *admonition*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+NOTE: Pay attention.
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<div class="title">Note</div>
+</td>
+<td class="content">
+Pay attention.
+</td>
+</tr>
+</table>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<aside class="admonitionblock note">
+<header class="title">Note</header>
+<p>Pay attention.</p>
+</aside>
+....
+
+a| *audio*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+.Audio title
+audio::sound.mp3[controls]
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="audioblock">
+<div class="title">Audio title</div>
+<div class="content">
+<audio src="sound.mp3" controls>
+Your browser does not support the audio tag.
+</audio>
+</div>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<figure class="audioblock">
+<figcaption>Audio title</figcaption>
+<audio src="sound.mp3" controls>
+Your browser does not support the audio tag.
+</audio>
+</figure>
+....
+
+a| *colist*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+[source,javascript]
+----
+console.log("hello") // <1>
+----
+<1> A callout.
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code class="language-javascript" data-lang="javascript">console.log("hello") // <b class="conum">(1)</b></code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<ol>
+<li>
+<p>A callout.</p>
+</li>
+</ol>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<figure class="listingblock">
+<pre class="highlight"><code class="language-javascript" data-lang="javascript">console.log("hello") // <b class="conum">(1)</b></code></pre>
+</figure>
+<ol>
+<li>
+<p>A callout.</p>
+</li>
+</ol>
+....
+
+a| *dlist*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+Term:: Definition
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="dlist">
+<dl>
+<dt class="hdlist1">Term</dt>
+<dd>
+<p>Definition</p>
+</dd>
+</dl>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<dl>
+<dt class="hdlist1">Term</dt>
+<dd>
+<p>Definition</p>
+</dd>
+</dl>
+....
+
+a| *example*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+.Example title
+====
+Example content.
+====
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="exampleblock">
+<div class="title">Example 1. Example title</div>
+<div class="content">
+<div class="paragraph">
+<p>Example content.</p>
+</div>
+</div>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<figure class="exampleblock">
+<figcaption>Example 1. Example title</figcaption>
+<p>Example content.</p>
+</figure>
+....
+
+a| *floating-title*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+[discrete]
+== Floating title
+
+Content.
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<h2 id="_floating_title" class="discrete">Floating title</h2>
+<div class="paragraph">
+<p>Content.</p>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<h2 id="_floating_title" class="discrete">Floating title</h2>
+<p>Content.</p>
+....
+
+a| *image*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+.Image title
+image::photo.png[Alternative text]
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="imageblock">
+<div class="content">
+<img src="photo.png" alt="Alternative text">
+</div>
+<div class="title">Figure 1. Image title</div>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<figure class="imageblock">
+<img src="photo.png" alt="Alternative text">
+<figcaption>Figure 1. Image title</figcaption>
+</figure>
+....
+
+a| *listing*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+.Code title
+[source,typescript]
+----
+const answer = 42;
+----
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="listingblock">
+<div class="title">Code title</div>
+<div class="content">
+<pre class="highlight"><code class="language-typescript" data-lang="typescript">const answer = 42;</code></pre>
+</div>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<figure class="listingblock">
+<figcaption>Code title</figcaption>
+<pre class="highlight"><code class="language-typescript" data-lang="typescript">const answer = 42;</code></pre>
+</figure>
+....
+
+a| *literal*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+.Literal title
+[literal]
+--
+Literal <content>
+--
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="literalblock">
+<div class="title">Literal title</div>
+<div class="content">
+<pre>Literal &lt;content&gt;</pre>
+</div>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<figure class="literalblock">
+<figcaption>Literal title</figcaption>
+<pre>Literal &lt;content&gt;</pre>
+</figure>
+....
+
+a| *stem*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+.Equation
+[stem]
+++++
+x^2 + y^2
+++++
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="stemblock">
+<div class="title">Equation</div>
+<div class="content">
+\$x^2 + y^2\$
+</div>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<figure class="stemblock">
+<figcaption>Equation</figcaption>
+\$x^2 + y^2\$
+</figure>
+....
+
+a| *olist*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+. First
+. Second
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>First</p>
+</li>
+<li>
+<p>Second</p>
+</li>
+</ol>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<ol class="arabic">
+<li>
+<p>First</p>
+</li>
+<li>
+<p>Second</p>
+</li>
+</ol>
+....
+
+a| *open*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+.Open title
+--
+Open block content.
+--
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="openblock">
+<div class="title">Open title</div>
+<div class="content">
+<div class="paragraph">
+<p>Open block content.</p>
+</div>
+</div>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<section class="openblock">
+<div class="title">Open title</div>
+<div class="content">
+<p>Open block content.</p>
+</div>
+</section>
+....
+
+a| *page_break*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+Before
+
+<<<
+
+After
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="paragraph">
+<p>Before</p>
+</div>
+<div class="page-break"></div>
+<div class="paragraph">
+<p>After</p>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<p>Before</p>
+<hr class="page-break">
+<p>After</p>
+....
+
+a| *paragraph*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+[#intro.lead]
+Hello, _Asciidoctor_.
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div id="intro" class="paragraph lead">
+<p>Hello, <em>Asciidoctor</em>.</p>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<p id="intro" class="lead">Hello, <em>Asciidoctor</em>.</p>
+....
+
+a| *preamble*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+= Document title
+
+Preamble content.
+
+== Section
+
+Section content.
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>Preamble content.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_section">Section</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Section content.</p>
+</div>
+</div>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<section id="preamble">
+<p>Preamble content.</p>
+</section>
+<section class="sect1">
+<h2 id="_section">Section</h2>
+<p>Section content.</p>
+</section>
+....
+
+a| *quote*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+[quote, Ada Lovelace, Notes]
+____
+Quoted text.
+____
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="quoteblock">
+<blockquote>
+<div class="paragraph">
+<p>Quoted text.</p>
+</div>
+</blockquote>
+<div class="attribution">
+&#8212; Ada Lovelace<br>
+<cite>Notes</cite>
+</div>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<figure class="quoteblock">
+<blockquote>
+<p>Quoted text.</p>
+</blockquote>
+<figcaption class="attribution">
+&#8212; Ada Lovelace<br>
+<cite>Notes</cite>
+</figcaption>
+</figure>
+....
+
+a| *thematic_break*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+Before
+
+'''
+
+After
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="paragraph">
+<p>Before</p>
+</div>
+<hr>
+<div class="paragraph">
+<p>After</p>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<p>Before</p>
+<hr>
+<p>After</p>
+....
+
+a| *sidebar*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+.Sidebar title
+****
+Sidebar content.
+****
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="sidebarblock">
+<div class="content">
+<div class="title">Sidebar title</div>
+<div class="paragraph">
+<p>Sidebar content.</p>
+</div>
+</div>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<aside class="sidebarblock">
+<header class="title">Sidebar title
+<p>Sidebar content.</p>
+</header>
+</aside>
+....
+
+a| *table*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+.Table title
+pass:[&#124;]===
+pass:[&#124;]Name pass:[&#124;]Value
+
+pass:[&#124;]Answer
+pass:[&#124;]42
+pass:[&#124;]===
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 1. Table title</caption>
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Name</th>
+<th class="tableblock halign-left valign-top">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Answer</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">42</p></td>
+</tr>
+</tbody>
+</table>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<table class="tableblock frame-all grid-all stretch">
+<caption class="title">Table 1. Table title</caption>
+<colgroup>
+<col width="50%">
+<col width="50%">
+</colgroup>
+<thead>
+<tr>
+<th class="tableblock halign-left valign-top">Name</th>
+<th class="tableblock halign-left valign-top">Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Answer</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">42</p></td>
+</tr>
+</tbody>
+</table>
+....
+
+a| *toc*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+:toc: macro
+
+== Section
+
+toc::[]
+
+=== Child
+
+Content.
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="sect1">
+<h2 id="_section">Section</h2>
+<div class="sectionbody">
+<div id="toc" class="toc">
+<div id="toctitle" class="title">Table of Contents</div>
+<ul class="sectlevel1">
+<li><a href="#_section">Section</a>
+<ul class="sectlevel2">
+<li><a href="#_child">Child</a></li>
+</ul>
+</li>
+</ul>
+</div>
+<div class="sect2">
+<h3 id="_child">Child</h3>
+<div class="paragraph">
+<p>Content.</p>
+</div>
+</div>
+</div>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<section class="sect1">
+<h2 id="_section">Section</h2>
+<nav id="toc" class="toc">
+<header id="toctitle" class="title">Table of Contents</header>
+<ul class="sectlevel1">
+<li><a href="#_section">Section</a>
+<ul class="sectlevel2">
+<li><a href="#_child">Child</a></li>
+</ul>
+</li>
+</ul>
+</nav>
+<section class="sect2">
+<h3 id="_child">Child</h3>
+<p>Content.</p>
+</section>
+</section>
+....
+
+a| *ulist*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+* First
+* Second
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="ulist">
+<ul>
+<li>
+<p>First</p>
+</li>
+<li>
+<p>Second</p>
+</li>
+</ul>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<ul>
+<li>
+<p>First</p>
+</li>
+<li>
+<p>Second</p>
+</li>
+</ul>
+....
+
+a| *verse*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+[verse, Author, Work]
+____
+A verse line
+Another line
+____
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="verseblock">
+<pre class="content">A verse line
+Another line</pre>
+<div class="attribution">
+&#8212; Author<br>
+<cite>Work</cite>
+</div>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<figure class="verseblock">
+<pre class="content">A verse line
+Another line</pre>
+<div class="attribution">
+&#8212; Author<br>
+<cite>Work</cite>
+</div>
+</figure>
+....
+
+a| *video*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+.Video title
+video::movie.mp4[640,360]
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="videoblock">
+<div class="title">Video title</div>
+<div class="content">
+<video src="movie.mp4" width="360" poster="640" controls>
+Your browser does not support the video tag.
+</video>
+</div>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<figure class="videoblock">
+<figcaption>Video title</figcaption>
+<video src="movie.mp4" width="360" poster="640" controls>
+Your browser does not support the video tag.
+</video>
+</figure>
+....
+
+a| *inline_anchor*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+Visit https://example.com[Example].
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="paragraph">
+<p>Visit <a href="https://example.com">Example</a>.</p>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<p>Visit <a href="https://example.com">Example</a>.</p>
+....
+
+a| *inline_break*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+First line +
+Second line.
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="paragraph">
+<p>First line<br>
+Second line.</p>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<p>First line<br>
+Second line.</p>
+....
+
+a| *inline_button*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+Press btn:[Save].
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="paragraph">
+<p>Press btn:[Save].</p>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<p>Press btn:[Save].</p>
+....
+
+a| *inline_callout*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+[source]
+----
+command <1>
+----
+<1> Explanation.
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="listingblock">
+<div class="content">
+<pre class="highlight"><code>command <b class="conum">(1)</b></code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<ol>
+<li>
+<p>Explanation.</p>
+</li>
+</ol>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<figure class="listingblock">
+<pre class="highlight"><code>command <b class="conum">(1)</b></code></pre>
+</figure>
+<ol>
+<li>
+<p>Explanation.</p>
+</li>
+</ol>
+....
+
+a| *inline_footnote*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+A statement.footnote:[A footnote.]
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="paragraph">
+<p>A statement.<sup class="footnote">[<a id="_footnoteref_1" class="footnote" href="#_footnotedef_1" title="View footnote.">1</a>]</sup></p>
+</div>
+<div id="footnotes">
+<hr>
+<div class="footnote" id="_footnotedef_1">
+<a href="#_footnoteref_1">1</a>. A footnote.
+</div>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<p>A statement.<sup class="footnote">[<a id="_footnoteref_1" class="footnote" href="#_footnotedef_1" title="View footnote.">1</a>]</sup></p>
+<section id="footnotes">
+<hr>
+<div class="footnote" id="_footnotedef_1">
+<a href="#_footnoteref_1">1</a>. A footnote.
+</div>
+</div>
+....
+
+a| *inline_image*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+An image:icon.png[Icon] inline.
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="paragraph">
+<p>An <span class="image"><img src="icon.png" alt="Icon"></span> inline.</p>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<p>An <span class="image"><img src="icon.png" alt="Icon"></span> inline.</p>
+....
+
+a| *inline_indexterm*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+An indexed ((term)).
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="paragraph">
+<p>An indexed term.</p>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<p>An indexed term.</p>
+....
+
+a| *inline_kbd*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+Press kbd:[Ctrl+C].
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="paragraph">
+<p>Press kbd:[Ctrl+C].</p>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<p>Press kbd:[Ctrl+C].</p>
+....
+
+a| *inline_menu*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+Choose menu:File[Open].
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="paragraph">
+<p>Choose menu:File[Open].</p>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<p>Choose menu:File[Open].</p>
+....
+
+a| *inline_quoted*
+
+[source,asciidoc,subs="specialchars,macros"]
+....
+A *strong*, _emphasized_, `monospaced`, #marked#, ^superscript^ and ~subscript~ text.
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<div class="paragraph">
+<p>A <strong>strong</strong>, <em>emphasized</em>, <code>monospaced</code>, <mark>marked</mark>, <sup>superscript</sup> and <sub>subscript</sub> text.</p>
+</div>
+....
+a| [source,html,subs="specialchars,macros"]
+....
+<p>A <strong>strong</strong>, <em>emphasized</em>, <code>monospaced</code>, <mark>marked</mark>, <sup>superscript</sup> and <sub>subscript</sub> text.</p>
+....
+|===

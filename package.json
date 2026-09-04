@@ -1,0 +1,88 @@
+{
+  "name": "@tp/tp-asciidoc",
+  "version": "1.0.0",
+  "description": "Yet another AsciiDoc parser… but for interactive documentation and educational content.",
+  "type": "module",
+  "main": "./dist/tp-asciidoc.js",
+  "types": "./dist/asciidoc.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/asciidoc.d.ts",
+      "import": "./dist/tp-asciidoc.js"
+    },
+    "./converter": {
+      "types": "./dist/converter.d.ts",
+      "import": "./dist/converter.js"
+    },
+    "./nodes/*": {
+      "types": "./dist/nodes/*.d.ts",
+      "import": "./dist/nodes/*.js"
+    },
+    "./extensions/lorem-ipsum": {
+      "types": "./dist/extensions/lorem-ipsum/index.d.ts",
+      "import": "./dist/extensions/lorem-ipsum/index.js"
+    },
+    "./extensions/adocviewer": {
+      "types": "./dist/extensions/adocviewer/index.d.ts",
+      "import": "./dist/extensions/adocviewer/index.js"
+    },
+    "./extensions/browser-assets": {
+      "types": "./dist/extensions/browser-assets/index.d.ts",
+      "import": "./dist/extensions/browser-assets/index.js"
+    },
+    "./extensions/web-component": {
+      "types": "./dist/extensions/web-component/index.d.ts",
+      "import": "./dist/extensions/web-component/index.js"
+    },
+    "./renderers/adocviewer": {
+      "types": "./dist/renderers/adocviewer.d.ts",
+      "import": "./dist/renderers/adocviewer.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": [
+    "**/*.css",
+    "**/*.css?inline"
+  ],
+  "scripts": {
+    "compare": "pnpm build && node --experimental-strip-types scripts/compare.ts",
+    "dev": "vite dev",
+    "build": "tsc && vite build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck:tests": "tsc -p tsconfig.tests.json --noEmit",
+    "preview": "vite preview",
+    "docs:api": "typedoc",
+    "prepublishOnly": "pnpm test && pnpm typecheck && pnpm build"
+  },
+  "author": "",
+  "keywords": [
+    "asciidoc",
+    "documentation",
+    "interactive-docs",
+    "web-components",
+    "education"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@asciidoctor/core": "^4.0.6",
+    "highlight.js": "^11.11.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.5",
+    "@types/node": "^26.1.2",
+    "glob": "^13.0.6",
+    "jsdom": "^29.1.1",
+    "rolldown": "^1.2.0",
+    "typedoc": "^0.28.20",
+    "typescript": "^7.0.2",
+    "vite": "^8.1.5",
+    "vitest": "^4.1.10"
+  }
+}

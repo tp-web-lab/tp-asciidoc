@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+		<title>tp-asciidoc — browser demo</title>
+		<style>
+			:root {
+				font-family:
+					Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+					"Segoe UI", sans-serif;
+				color: #18212f;
+				background: #f4f6f8;
+			}
+
+			* {
+				box-sizing: border-box;
+			}
+
+			body {
+				margin: 0;
+				padding: 2rem;
+			}
+
+			main {
+				width: min(1100px, 100%);
+				margin-inline: auto;
+			}
+
+			h1 {
+				margin-top: 0;
+			}
+
+			.editor {
+				display: grid;
+				gap: 1rem;
+				grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+			}
+
+			.panel {
+				padding: 1rem;
+				border: 1px solid #d8dee7;
+				border-radius: 0.75rem;
+				background: white;
+				box-shadow: 0 0.25rem 1rem rgb(24 33 47 / 8%);
+			}
+
+			label {
+				display: block;
+				margin-bottom: 0.75rem;
+				font-weight: 700;
+			}
+
+			textarea {
+				width: 100%;
+				min-height: 28rem;
+				padding: 0.85rem;
+				resize: vertical;
+				border: 1px solid #aeb8c6;
+				border-radius: 0.5rem;
+				font: 0.95rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+			}
+
+			button {
+				margin-top: 0.75rem;
+				padding: 0.7rem 1.1rem;
+				border: 0;
+				border-radius: 0.5rem;
+				color: white;
+				background: #2856d8;
+				font: inherit;
+				font-weight: 700;
+				cursor: pointer;
+			}
+
+			button:hover {
+				background: #1d43ad;
+			}
+
+			button:focus-visible,
+			textarea:focus-visible {
+				outline: 3px solid #8fb0ff;
+				outline-offset: 2px;
+			}
+
+			#output {
+				min-height: 28rem;
+				overflow-wrap: anywhere;
+			}
+
+			#error {
+				margin-top: 0.75rem;
+				color: #a12222;
+				white-space: pre-wrap;
+			}
+		</style>
+	</head>
+	<body>
+		<main>
+			<h1>tp-asciidoc</h1>
+			<p>Test the semantic HTML converter in the browser.</p>
+
+			<div class="editor">
+				<section class="panel">
+					<label for="source">AsciiDoc source</label>
+					<textarea id="source" spellcheck="false">= Browser demo
+
+== Semantic conversion
+
+[source, typescript]
+----
+function hello(name: string = 'World'): string {
+	return `Hello, ${name}!`;
+}
+----
+
+= Document Title
+:showtitle:
+:toc:
+:url-gitlab: https://gitlab.eclipse.org
+ 
+A paragraph with *bold* and _italic_ text.
+A link to https://eclipse.org[Eclipse].
+A reusable link to {url-gitlab}[GitLab].
+ 
+image::an-image.png[An image,300]
+ 
+== Section title
+ 
+* Unordered list item
+** Add another marker to make a nested item
+* Another unordered list item
+ 
+NOTE: One of five built-in admonition block types.
+ 
+=== Subsection title
+ 
+ Text indented by one space is preformatted.
+ 
+A source block with a Ruby function named `hello` that prints "`Hello, World!`":
+ 
+[source,ruby]
+----
+def hello name = 'World'
+  puts "Hello, #{name}!"
+end
+----
+
+Hello, _Asciidoctor_!
+
+NOTE: This block becomes an `aside` element.
+
+lorem::ul[length=3,wordsPerSentence=5,seed=42]
+
+[adocviewer%allow-script, label="tp-asciidoc"]
+....
+.Basic usage 1
+====
+[tp-asciidoc]
+--
+++++
+<script type="tp/asciidoc">
+  The custom HTML element `tp-asciidoc` renders its content from *AsciiDoc* code.
+</script>
+++++
+--
+====
+
+.Basic usage 2
+====
+[tp-asciidoc]
+--
+++++
+<script type="tp/asciidoc">
+  The custom HTML element `tp-asciidoc` renders its content from *AsciiDoc* code.
+</script>
+++++
+--
+====
+....
+
+
+[adocviewer%allow-script]
+....
+.Interactive script
+====
+This example is rendered by _adocviewer_.
+
+[button#script-demo-button]#Script loaded — 0 clicks#
+
+++++
+<script>
+const button1 = document.currentScript?.parentElement?.querySelector(
+	"#script-demo-button",
+);
+let clickCount = 0;
+
+button1?.addEventListener("click", () => {
+	clickCount += 1;
+	button1.textContent = `Script loaded — ${clickCount} clicks`;
+});
+</script>
+++++
+====
+
+.TP Markdown component
+====
+[script,type=module,src=/tp-loader.js]
+--
+--
+
+[tp-markdown]
+--
+++++
+<script type="tp/markdown">
+# Markdown rendered by `<tp-markdown>`
+
+This content starts as **Markdown** and becomes HTML in the browser.
+
+- Loaded by `tp-loader.js`
+- Rendered by the `tp-markdown` component
+</script>
+++++
+--
+====
+
+.Shoelace card
+====
+[link,rel=stylesheet,href=https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.20.1/cdn/themes/light.css]
+--
+--
+
+[script,type=module,src=https://cdn.jsdelivr.net/npm/@shoelace-style/shoelace@2.20.1/cdn/shoelace-autoloader.js]
+--
+--
+
+[sl-card.card-overview]
+--
+++++
+<img
+  slot="image"
+  src="https://images.unsplash.com/photo-1559209172-0ff8f6d49ff7?ixlib=rb-1.2.1&ixid=eyJhcHBfaWQiOjEyMDd9&auto=format&fit=crop&w=500&q=80"
+  alt="A kitten sits patiently between a terracotta pot and decorative grasses."
+/>
+
+<strong>Mittens</strong><br />
+This kitten is as cute as he is playful. Bring him home today!<br />
+<small>6 weeks old</small>
+
+<div slot="footer">
+  <sl-button variant="primary" pill>More Info</sl-button>
+  <sl-rating></sl-rating>
+</div>
+++++
+--
+
+[style]
+--
+++++
+.card-overview {
+  max-width: 300px;
+}
+
+.card-overview small {
+  color: var(--sl-color-neutral-500);
+}
+
+.card-overview [slot='footer'] {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+++++
+--
+====
+
+.Code highlighting
+====
+.TypeScript
+[source,typescript]
+----
+type User = {
+  id: number;
+  name: string;
+};
+
+const formatUser = ({ id, name }: User): string => `${id}: ${name}`;
+
+console.log(formatUser({ id: 42, name: "Ada" }));
+----
+
+.Python
+[source,python]
+----
+from dataclasses import dataclass
+
+@dataclass
+class User:
+    id: int
+    name: str
+
+print(User(id=42, name="Ada"))
+----
+
+.HTML, CSS, and JavaScript
+[source,html]
+----
+&lt;!doctype html&gt;
+&lt;html lang="en"&gt;
+  &lt;head&gt;
+    &lt;style&gt;
+      button {
+        color: white;
+        background: royalblue;
+      }
+    &lt;/style&gt;
+  &lt;/head&gt;
+  &lt;body&gt;
+    &lt;button id="hello" type="button"&gt;Say hello&lt;/button&gt;
+    &lt;script&gt;
+      document.querySelector("#hello")?.addEventListener("click", () => {
+        alert("Hello!");
+      });
+    &lt;/script&gt;
+  &lt;/body&gt;
+&lt;/html&gt;
+----
+====
+
+.Mathematics
+====
+.Default STEM block (AsciiMath)
+[stem]
+++++
+sum_(n=1)^oo 1/n^2 = pi^2/6
+++++
+
+.Explicit AsciiMath block
+[asciimath]
+++++
+sqrt(4) = 2
+++++
+
+.Explicit LaTeX block
+[latexmath]
+++++
+\int_0^1 x^2\,dx = \frac{1}{3}
+++++
+
+Inline STEM: stem:[e = sum_(n=0)^oo 1/n!]
+
+Inline AsciiMath: asciimath:[x = (-b +- sqrt(b^2 - 4ac))/(2a)]
+
+Inline LaTeX: latexmath:[E = mc^2]
+====
+
+.Generated content
+====
+lorem::paragraph[length=2,wordsPerSentence=7,seed=42]
+====
+....</textarea>
+					<button id="render" type="button">Convert</button>
+					<div id="error" role="alert" aria-live="polite"></div>
+				</section>
+
+				<section class="panel">
+					<h2>HTML output</h2>
+					<div id="output" aria-live="polite"></div>
+				</section>
+			</div>
+		</main>
+
+		<script type="module">
+			import {
+				renderAdocViewers,
+				TpAsciidocParser,
+			} from "/src/asciidoc.ts";
+
+			const parser = new TpAsciidocParser();
+			const source = document.querySelector("#source");
+			const output = document.querySelector("#output");
+			const error = document.querySelector("#error");
+			const button = document.querySelector("#render");
+
+			async function render() {
+				error.textContent = "";
+				button.disabled = true;
+
+				try {
+					output.innerHTML = await parser.render(source.value);
+					await renderAdocViewers(output, { parser });
+				} catch (cause) {
+					output.replaceChildren();
+					error.textContent =
+						cause instanceof Error ? cause.message : String(cause);
+				} finally {
+					button.disabled = false;
+				}
+			}
+
+			button.addEventListener("click", render);
+		</script>
+	</body>
+</html>

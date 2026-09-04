@@ -1,0 +1,70 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { TpAsciidocParser } from "../src/parser.js";
+
+describe("browser assets postprocessor", () => {
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
+	it("loads Highlight.js for source blocks", async () => {
+		const html = await new TpAsciidocParser().render(
+			"[source,javascript]\n----\nconst answer = 42;\n----",
+		);
+
+		expect(html).toContain("highlight.js/11.11.1/highlight.min.js");
+		expect(html).toContain("hljs?.highlightAll()");
+		expect(html).not.toContain("MathJax.js");
+	});
+
+	it.each([
+		"[stem]\n++++\nx^2\n++++",
+		"[latexmath]\n++++\nx^2\n++++",
+		"[asciimath]\n++++\nx^2\n++++",
+		"stem:[x^2]",
+		"latexmath:[x^2]",
+		"asciimath:[x^2]",
+	])("loads MathJax for %s", async (source) => {
+		const html = await new TpAsciidocParser().render(source);
+
+		expect(html).toContain("mathjax/2.7.9/MathJax.js");
+		expect(html).toContain("TeX-MML-AM_SVG");
+		expect(html).not.toContain("TeX-MML-AM_CHTML");
+		expect(html).toContain('inlineMath: [["\\\\(", "\\\\)"]]');
+		expect(html).toContain('delimiters: [["\\\\$", "\\\\$"]]');
+		expect(html).not.toContain("highlight.min.js");
+	});
+
+	it("does not load browser assets for ordinary content", async () => {
+		const html = await new TpAsciidocParser().render("A paragraph.");
+
+		expect(html).not.toContain("data-tp-asciidoc-asset");
+	});
+
+	it("loads browser assets required by included content", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(
+				async () =>
+					new Response(`[source,typescript]
+----
+const answer: number = 42;
+----
+
+An equation: stem:[x^2].`),
+			),
+		);
+
+		const html = await new TpAsciidocParser().render(
+			"include::advanced-example.adoc[]",
+			{
+				safe: "safe",
+				base_dir: "https://example.test/docs",
+				attributes: { "allow-uri-read": "" },
+			},
+		);
+
+		expect(html).toContain("highlight.js/11.11.1/highlight.min.js");
+		expect(html).toContain("mathjax/2.7.9/MathJax.js");
+	});
+});
