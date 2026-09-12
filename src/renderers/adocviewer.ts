@@ -315,6 +315,18 @@ async function executeScripts(root: ParentNode): Promise<void> {
 		if (previous.type.trim().toLowerCase().startsWith("tp/")) continue;
 
 		const source = previous.src;
+		if (
+			source &&
+			previous.dataset.tpAsciidocAsset === "mathjax" &&
+			(
+				globalThis as typeof globalThis & {
+					MathJax?: { startup?: { promise?: Promise<unknown> } };
+				}
+			).MathJax?.startup?.promise
+		) {
+			previous.remove();
+			continue;
+		}
 		if (source && loadedScriptSources.has(source)) {
 			previous.remove();
 			await loadedScriptSources.get(source);
@@ -333,7 +345,7 @@ async function executeScripts(root: ParentNode): Promise<void> {
 		await loaded;
 	}
 
-	typesetDynamicContent(root);
+	await typesetDynamicContent(root);
 }
 
 function waitForScript(script: HTMLScriptElement): Promise<void> {
@@ -343,15 +355,19 @@ function waitForScript(script: HTMLScriptElement): Promise<void> {
 	});
 }
 
-function typesetDynamicContent(root: ParentNode): void {
+async function typesetDynamicContent(root: ParentNode): Promise<void> {
 	const runtime = globalThis as typeof globalThis & {
 		hljs?: { highlightAll: () => void };
-		MathJax?: { Hub?: { Queue: (task: unknown[]) => void } };
+		MathJax?: {
+			startup?: { promise?: Promise<unknown> };
+			typesetPromise?: (roots: ParentNode[]) => Promise<unknown>;
+		};
 	};
 
 	runtime.hljs?.highlightAll();
-	if (runtime.MathJax?.Hub) {
-		runtime.MathJax.Hub.Queue(["Typeset", runtime.MathJax.Hub, root]);
+	if (runtime.MathJax?.typesetPromise) {
+		await runtime.MathJax.startup?.promise;
+		await runtime.MathJax.typesetPromise([root]);
 	}
 }
 

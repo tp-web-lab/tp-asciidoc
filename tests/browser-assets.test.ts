@@ -1,3 +1,4 @@
+import { runInNewContext } from "node:vm";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { TpAsciidocParser } from "../src/parser.js";
@@ -27,11 +28,12 @@ describe("browser assets postprocessor", () => {
 	])("loads MathJax for %s", async (source) => {
 		const html = await new TpAsciidocParser().render(source);
 
-		expect(html).toContain("mathjax/2.7.9/MathJax.js");
-		expect(html).toContain("TeX-MML-AM_SVG");
-		expect(html).not.toContain("TeX-MML-AM_CHTML");
+		expect(html).toContain("mathjax@4/tex-svg.js");
+		expect(html).toContain('"input/asciimath"');
+		expect(html).toContain('fontCache: "local"');
+		expect(html).not.toContain("MathJax.Hub");
 		expect(html).toContain('inlineMath: [["\\\\(", "\\\\)"]]');
-		expect(html).toContain('delimiters: [["\\\\$", "\\\\$"]]');
+		expect(html).toContain('delimiters: [["\\\\$", "\\\\$"],');
 		expect(html).not.toContain("highlight.min.js");
 	});
 
@@ -39,6 +41,29 @@ describe("browser assets postprocessor", () => {
 		const html = await new TpAsciidocParser().render("A paragraph.");
 
 		expect(html).not.toContain("data-tp-asciidoc-asset");
+	});
+
+	it("configures v4 while preserving a running shared instance", async () => {
+		const html = await new TpAsciidocParser().render("asciimath:[x^2]");
+		const configuration = html.match(
+			/<script data-tp-asciidoc-asset="mathjax">([\s\S]*?)<\/script>/,
+		)?.[1];
+		if (!configuration) throw new Error("Missing MathJax configuration");
+		const context: {
+			MathJax?: {
+				asciimath?: { delimiters: string[][] };
+				startup?: { promise: Promise<void> };
+			};
+		} = {};
+		runInNewContext(configuration, context);
+		expect(context.MathJax?.asciimath?.delimiters).toEqual([
+			["\\$", "\\$"],
+			["`", "`"],
+		]);
+		const running = { startup: { promise: Promise.resolve() } };
+		context.MathJax = running;
+		runInNewContext(configuration, context);
+		expect(context.MathJax).toBe(running);
 	});
 
 	it("loads browser assets required by included content", async () => {
@@ -65,6 +90,6 @@ An equation: stem:[x^2].`),
 		);
 
 		expect(html).toContain("highlight.js/11.11.1/highlight.min.js");
-		expect(html).toContain("mathjax/2.7.9/MathJax.js");
+		expect(html).toContain("mathjax@4/tex-svg.js");
 	});
 });

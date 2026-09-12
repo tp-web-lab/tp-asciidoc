@@ -3,30 +3,37 @@ import { type Document, Postprocessor, type Registry } from "@asciidoctor/core";
 const HIGHLIGHT_ASSETS = `<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/default.min.css" data-tp-asciidoc-asset="highlight.js">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js" data-tp-asciidoc-asset="highlight.js" onload="globalThis.hljs?.highlightAll()"></script>`;
 
-const MATHJAX_ASSETS = `<script type="text/x-mathjax-config" data-tp-asciidoc-asset="mathjax">
-MathJax.Hub.Config({
-  messageStyle: "none",
-  tex2jax: {
+const MATHJAX_READY = `const key = Symbol.for('@tp/mathjax-ready');
+if (!Reflect.has(globalThis, key)) {
+  Reflect.set(globalThis, key, true);
+  console.info('[tp-mathjax] MathJax ' + (globalThis.MathJax.version || '4') + ' loaded (SVG).');
+}`;
+
+const MATHJAX_ASSETS = `<script data-tp-asciidoc-asset="mathjax">
+if (!globalThis.MathJax?.startup?.promise) globalThis.MathJax = {
+  loader: { load: ["input/tex", "input/asciimath", "output/svg"] },
+  tex: {
     inlineMath: [["\\\\(", "\\\\)"]],
     displayMath: [["\\\\[", "\\\\]"]],
-    ignoreClass: "nostem|nolatexmath"
+    tags: "none"
   },
-  asciimath2jax: {
-    delimiters: [["\\\\$", "\\\\$"]],
-    ignoreClass: "nostem|noasciimath"
+  asciimath: {
+    delimiters: [["\\\\$", "\\\\$"], ["\u0060", "\u0060"]]
   },
-  TeX: { equationNumbers: { autoNumber: "none" } }
-})
-MathJax.Hub.Register.StartupHook("AsciiMath Jax Ready", function () {
-  MathJax.InputJax.AsciiMath.postfilterHooks.Add(function (data, node) {
-    if ((node = data.script.parentNode) && (node = node.parentNode) && node.classList.contains("stemblock")) {
-      data.math.root.display = "block"
-    }
-    return data
-  })
-})
+  svg: {
+    fontCache: "local",
+    postFilters: [({math, data}) => {
+      if (math.start?.node?.parentElement?.closest('.stemblock, [data-mathjax-display="true"]')) {
+        math.display = true;
+        data.setAttribute("display", "true");
+      }
+    }]
+  },
+  options: { ignoreHtmlClass: "nostem|nolatexmath|noasciimath", enableSpeech: false }
+};
+globalThis.MathJax.startup?.promise?.then(() => { ${MATHJAX_READY} });
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js?config=TeX-MML-AM_SVG" data-tp-asciidoc-asset="mathjax"></script>`;
+<script id="tp-mathjax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" data-tp-asciidoc-asset="mathjax" onload="MathJax.startup.promise.then(() => { ${MATHJAX_READY} })"></script>`;
 
 /** Adds browser integrations required by source and STEM syntax. */
 export class BrowserAssetsPostprocessor extends Postprocessor {
