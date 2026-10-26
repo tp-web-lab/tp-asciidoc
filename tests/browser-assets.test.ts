@@ -18,6 +18,31 @@ describe("browser assets postprocessor", () => {
 		expect(html).not.toContain("MathJax.js");
 	});
 
+	it("executes generated asset notifications only once", async () => {
+		const html = await new TpAsciidocParser().render(
+			"[source,js]\n----\n1\n----\n\nstem:[x]",
+		);
+		const info = vi.fn();
+		const context = {
+			console: { info },
+			hljs: { versionString: "11.11.1", highlightAll: vi.fn() },
+			MathJax: { version: "4.1.3", startup: { promise: Promise.resolve() } },
+		};
+		const handlers = [...html.matchAll(/onload="([^"]*)"/g)].map(
+			(match) => match[1]?.replaceAll("&quot;", '"') ?? "",
+		);
+		expect(handlers).toHaveLength(2);
+		for (const handler of handlers) {
+			runInNewContext(handler, context);
+			runInNewContext(handler, context);
+		}
+		await Promise.resolve();
+		expect(info.mock.calls).toEqual([
+			["[tp-highlightjs] Highlight.js 11.11.1 loaded."],
+			["[tp-mathjax] MathJax 4.1.3 loaded (SVG)."],
+		]);
+	});
+
 	it.each([
 		"[stem]\n++++\nx^2\n++++",
 		"[latexmath]\n++++\nx^2\n++++",

@@ -1,13 +1,14 @@
 import { type Document, Postprocessor, type Registry } from "@asciidoctor/core";
+import { reportToolLoaded, toolLoadedScript } from "@tp/tp-utilities";
 
 const HIGHLIGHT_ASSETS = `<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/default.min.css" data-tp-asciidoc-asset="highlight.js">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js" data-tp-asciidoc-asset="highlight.js" onload="globalThis.hljs?.highlightAll()"></script>`;
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js" data-tp-asciidoc-asset="highlight.js" onload="${toolLoadedScript("highlightjs", "Highlight.js", "globalThis.hljs?.versionString").replaceAll('"', "&quot;")} globalThis.hljs?.highlightAll()"></script>`;
 
-const MATHJAX_READY = `const key = Symbol.for('@tp/mathjax-ready');
-if (!Reflect.has(globalThis, key)) {
-  Reflect.set(globalThis, key, true);
-  console.info('[tp-mathjax] MathJax ' + (globalThis.MathJax.version || '4') + ' loaded (SVG).');
-}`;
+const MATHJAX_READY =
+	`(${reportToolLoaded.toString()})("mathjax", "MathJax", globalThis.MathJax.version || "4", "SVG");`.replaceAll(
+		'"',
+		"&quot;",
+	);
 
 const MATHJAX_ASSETS = `<script data-tp-asciidoc-asset="mathjax">
 if (!globalThis.MathJax?.startup?.promise) globalThis.MathJax = {
@@ -31,7 +32,7 @@ if (!globalThis.MathJax?.startup?.promise) globalThis.MathJax = {
   },
   options: { ignoreHtmlClass: "nostem|nolatexmath|noasciimath", enableSpeech: false }
 };
-globalThis.MathJax.startup?.promise?.then(() => { ${MATHJAX_READY} });
+globalThis.MathJax.startup?.promise?.then(() => { ${MATHJAX_READY.replaceAll("&quot;", '"')} });
 </script>
 <script id="tp-mathjax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" data-tp-asciidoc-asset="mathjax" onload="MathJax.startup.promise.then(() => { ${MATHJAX_READY} })"></script>`;
 

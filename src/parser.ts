@@ -5,6 +5,7 @@ import {
 	load,
 	type Registry,
 } from "@asciidoctor/core";
+import { reportToolLoaded } from "@tp/tp-utilities";
 
 import { SemanticHtml5Converter } from "./converter.js";
 import { registerAdocViewer } from "./extensions/adocviewer/adocviewer.js";
@@ -23,6 +24,7 @@ export class TpAsciidocParser {
 	options: TpAsciidocOptions;
 
 	public constructor(options: TpAsciidocOptions = {}) {
+		reportToolLoaded("asciidoctor", "Asciidoctor");
 		this.options = { ...options };
 		this.converter = new SemanticHtml5Converter();
 		this.extensions = Extensions.create();
