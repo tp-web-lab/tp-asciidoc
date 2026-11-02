@@ -81,13 +81,29 @@ function semanticDocument(html: string): string {
 		.replace(/<\/div>(?=\n(?:<main|<section|<h|<ul))/g, "</nav>");
 }
 
+function escapeAttribute(value: string): string {
+	return value
+		.replace(/&(?!(?:#\d+|#x[\da-f]+|[a-z][a-z\d]+);)/gi, "&amp;")
+		.replaceAll('"', "&quot;")
+		.replaceAll("<", "&lt;")
+		.replaceAll(">", "&gt;");
+}
+
 function semanticParagraph(node: AsciidocNode, html: string): string {
 	const paragraph = html.match(/<p>([\s\S]*?)<\/p>/);
 	if (!paragraph) return html;
 
+	// AsciiDoc also stores named block styles (such as "normal") in this attribute.
+	const style = node.getAttributes?.().style;
+	const cssStyle =
+		typeof style === "string" &&
+		/(?:^|;)\s*(?:--[\w-]+|[a-z][\w-]*)\s*:/i.test(style)
+			? style
+			: "";
 	const attributes = [
-		node.id ? `id="${node.id}"` : "",
-		node.role ? `class="${node.role}"` : "",
+		node.id ? `id="${escapeAttribute(node.id)}"` : "",
+		node.role ? `class="${escapeAttribute(node.role)}"` : "",
+		cssStyle ? `style="${escapeAttribute(cssStyle)}"` : "",
 	]
 		.filter(Boolean)
 		.join(" ");

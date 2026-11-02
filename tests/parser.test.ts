@@ -16,6 +16,34 @@ describe("TpAsciidocParser", () => {
 		);
 	});
 
+	it("preserves CSS style on a paragraph with inline markup and links", async () => {
+		const html = await parser.render(
+			'[style="margin-bottom:1rem;"]\n*tp-asciidoc* is an adaptation of https://github.com/asciidoctor/asciidoctor.js[`asciidoctor.js`] to make it easy to use *tp-components*.',
+		);
+		expect(html).toBe(
+			'<p style="margin-bottom:1rem;"><strong>tp-asciidoc</strong> is an adaptation of <a href="https://github.com/asciidoctor/asciidoctor.js"><code>asciidoctor.js</code></a> to make it easy to use <strong>tp-components</strong>.</p>',
+		);
+	});
+
+	it("preserves paragraph identifiers and roles while escaping quoted CSS values", async () => {
+		const html = await parser.render(
+			`[#intro.lead,style='font-family: "A&B";']\nText.`,
+		);
+		expect(html).toContain(
+			'<p id="intro" class="lead" style="font-family: &quot;A&amp;B&quot;;">Text.</p>',
+		);
+	});
+
+	it("does not treat named block styles as CSS or leak styles to following paragraphs", async () => {
+		const html = await parser.render(
+			'[normal]\nFirst.\n\n[style="margin-bottom:1rem;"]\nSecond.\n\nThird.',
+		);
+		expect(html).toContain("<p>First.</p>");
+		expect(html).toContain('<p style="margin-bottom:1rem;">Second.</p>');
+		expect(html).toContain("<p>Third.</p>");
+		expect(html.match(/style=/g)).toHaveLength(1);
+	});
+
 	it("renders lists without an enclosing div", async () => {
 		const html = await parser.render("* one\n* two");
 
