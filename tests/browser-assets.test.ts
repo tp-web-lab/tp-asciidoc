@@ -28,10 +28,13 @@ describe("browser assets postprocessor", () => {
 			hljs: { versionString: "11.11.1", highlightAll: vi.fn() },
 			MathJax: { version: "4.1.3", startup: { promise: Promise.resolve() } },
 		};
-		const handlers = [...html.matchAll(/onload="([^"]*)"/g)].map(
-			(match) => match[1]?.replaceAll("&quot;", '"') ?? "",
-		);
-		expect(handlers).toHaveLength(2);
+		expect(html).not.toMatch(/\sonload=/);
+		const handlers = [
+			...html.matchAll(
+				/<script data-tp-asciidoc-asset="[^"]+">([\s\S]*?)<\/script>/g,
+			),
+		].map((match) => match[1] ?? "");
+		expect(handlers).toHaveLength(3);
 		for (const handler of handlers) {
 			runInNewContext(handler, context);
 			runInNewContext(handler, context);
@@ -41,6 +44,41 @@ describe("browser assets postprocessor", () => {
 			["[tp-highlightjs] Highlight.js 11.11.1 loaded."],
 			["[tp-mathjax] MathJax 4.1.3 loaded (SVG)."],
 		]);
+	});
+
+	it("attaches load listeners when external tools are not loaded yet", async () => {
+		const html = await new TpAsciidocParser().render(
+			"[source,js]\n----\n1\n----\n\nstem:[x]",
+		);
+		const listeners: Array<() => void> = [];
+		const addEventListener = vi.fn((_event: string, callback: () => void) =>
+			listeners.push(callback),
+		);
+		const info = vi.fn();
+		const context = {
+			console: { info },
+			document: {
+				currentScript: { previousElementSibling: { addEventListener } },
+			},
+		};
+		for (const match of html.matchAll(
+			/<script data-tp-asciidoc-asset="[^"]+">([\s\S]*?)<\/script>/g,
+		)) {
+			runInNewContext(match[1] ?? "", context);
+		}
+		expect(addEventListener).toHaveBeenCalledTimes(2);
+		expect(addEventListener).toHaveBeenCalledWith(
+			"load",
+			expect.any(Function),
+			{ once: true },
+		);
+		Object.assign(context, {
+			hljs: { versionString: "11", highlightAll: vi.fn() },
+			MathJax: { version: "4", startup: { promise: Promise.resolve() } },
+		});
+		for (const listener of listeners) listener();
+		await Promise.resolve();
+		expect(info).toHaveBeenCalledTimes(2);
 	});
 
 	it.each([
