@@ -58,6 +58,18 @@ Content.
 		expect(html).toContain('<input class="field" disabled>');
 	});
 
+	it("preserves explicit CSS roles including hyphenated names", async () => {
+		const parser = new TpAsciidocParser();
+		const html = await parser.render(
+			"We need [.line-through]#ten# twenty VMs. [.underline]#Underlined# [.custom-role]#Custom# [mark]#Highlight# [.mark]#Role#.",
+		);
+		expect(html).toContain('<span class="line-through">ten</span>');
+		expect(html).toContain('<span class="underline">Underlined</span>');
+		expect(html).toContain('<span class="custom-role">Custom</span>');
+		expect(html).toContain("<mark>Highlight</mark>");
+		expect(html).toContain('<span class="mark">Role</span>');
+	});
+
 	it("preserves named attributes on inline web components", async () => {
 		const parser = new TpAsciidocParser();
 		const html = await parser.render(
@@ -124,7 +136,11 @@ Text with *literal* markup.
 <tp-card>Template content</tp-card>
 ====`);
 
-		expect(html).toContain('<textarea rows="3">Text with *literal* markup.</textarea>');
-		expect(html).toContain('<template><tp-card>Template content</tp-card></template>');
+		expect(html).toContain(
+			'<textarea rows="3">Text with *literal* markup.</textarea>',
+		);
+		expect(html).toContain(
+			"<template><tp-card>Template content</tp-card></template>",
+		);
 	});
 });

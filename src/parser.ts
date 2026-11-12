@@ -38,6 +38,21 @@ export class TpAsciidocParser {
 		this.options = { ...this.options, ...options };
 	}
 
+	/** Enable UI macros by default while retaining explicit attribute overrides. */
+	private resolveOptions(options: TpAsciidocOptions): TpAsciidocOptions {
+		const resolved = { ...this.options, ...options };
+		const attributes = resolved.attributes;
+		return {
+			...resolved,
+			attributes:
+				typeof attributes === "string"
+					? `experimental@ ${attributes}`
+					: Array.isArray(attributes)
+						? ["experimental@", ...attributes]
+						: { experimental: "@", ...(attributes as Record<string, unknown>) },
+		};
+	}
+
 	/** Parse source into an Asciidoctor document using the semantic converter. */
 	public async parse(
 		source: string,
@@ -45,8 +60,7 @@ export class TpAsciidocParser {
 	): Promise<Document> {
 		const document = await load(source, {
 			extension_registry: this.extensions,
-			...this.options,
-			...options,
+			...this.resolveOptions(options),
 		});
 		document.setConverter(this.converter);
 
@@ -61,8 +75,7 @@ export class TpAsciidocParser {
 		const output = await convert(source, {
 			embedded: true,
 			extension_registry: this.extensions,
-			...this.options,
-			...options,
+			...this.resolveOptions(options),
 			converter: this.converter,
 		});
 

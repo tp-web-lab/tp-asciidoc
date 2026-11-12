@@ -1,6 +1,10 @@
 import type { AsciidocNode, BaseConversion } from "./shared.js";
 import { convertSemanticNode } from "./shared.js";
-import { isRawTextTag, readBlockComponentTag, renderComponent } from "./web-component.js";
+import {
+	isRawTextTag,
+	readBlockComponentTag,
+	renderComponent,
+} from "./web-component.js";
 
 export async function convertLiteral(
 	node: AsciidocNode,
@@ -11,5 +15,5 @@ export async function convertLiteral(
 		return renderComponent(node, tag, node.getSource?.() ?? "");
 	}
 
-	return convertSemanticNode("figure", node, base);
+	return convertSemanticNode(node.hasTitle?.() ? "figure" : "pre", node, base);
 }

@@ -1,6 +1,10 @@
 import type { AsciidocNode, BaseConversion } from "./shared.js";
 import { convertSemanticNode } from "./shared.js";
-import { isRawTextTag, readBlockComponentTag, renderComponent } from "./web-component.js";
+import {
+	isRawTextTag,
+	readBlockComponentTag,
+	renderComponent,
+} from "./web-component.js";
 
 export async function convertListing(
 	node: AsciidocNode,
@@ -11,5 +15,22 @@ export async function convertListing(
 		return renderComponent(node, tag, node.getSource?.() ?? "");
 	}
 
-	return convertSemanticNode("figure", node, base);
+	let html = await convertSemanticNode(
+		node.hasTitle?.() ? "figure" : "pre",
+		node,
+		base,
+	);
+	// Listings without a language still contain code and need the same controls.
+	html = html.replace(
+		/<pre([^>]*)>([\s\S]*?)<\/pre>/g,
+		(block, attributes: string, content: string) =>
+			/^<code\b/.test(content)
+				? block
+				: `<pre${attributes}><code>${content}</code></pre>`,
+	);
+	// Highlight.js replaces code markup, including semantic annotation markers.
+	// Keep annotated source intact so selecting and copying can distinguish them.
+	return html.includes('class="conum"')
+		? html.replace(/<code class="[^"]*"/, '<code class="nohighlight"')
+		: html;
 }

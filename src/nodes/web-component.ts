@@ -74,6 +74,11 @@ export function readBlockComponentTag(node: AsciidocNode): string | null {
 
 export function readInlineComponentTag(node: AsciidocNode): string | null {
 	const declaration = readString(node.role);
+	// Asciidoctor removes the leading dot from CSS roles. Keep explicit
+	// [.role] spans distinct from our [tag] component shorthand.
+	const source = node.getParent?.()?.getSource?.() ?? "";
+	const text = node.getText?.() ?? "";
+	if (source.includes(`[.${declaration}]#${text}#`)) return null;
 	const tag = declaration.match(/^[^.%#]+/)?.[0]?.toLowerCase() ?? "";
 	return isValidTagName(tag) && (INLINE_TAGS.has(tag) || tag.includes("-"))
 		? tag
@@ -134,7 +139,9 @@ function collectAttributes(
 	if (classes.length > 0) output.push(["class", classes.join(" ")]);
 	for (const option of declarationOptions) output.push([option, null]);
 	if (roleIsDeclaration) {
-		output.push(...readInlineSourceAttributes(node, readInlineComponentTag(node) ?? ""));
+		output.push(
+			...readInlineSourceAttributes(node, readInlineComponentTag(node) ?? ""),
+		);
 	}
 
 	for (const [name, value] of Object.entries(attributes)) {
@@ -166,14 +173,18 @@ function readInlineSourceAttributes(
 	if (!attributeList) return [];
 
 	return splitAttributeList(attributeList.slice(1)).flatMap((entry) => {
-		const match = entry.match(/^([a-z_:][a-z0-9_.:-]*)=(?:"([^"]*)"|'([^']*)'|(.*))$/i);
+		const match = entry.match(
+			/^([a-z_:][a-z0-9_.:-]*)=(?:"([^"]*)"|'([^']*)'|(.*))$/i,
+		);
 		if (match === null) {
 			return /^[a-z_:][a-z0-9_.:-]*$/i.test(entry)
 				? [[entry, null] as HtmlAttribute]
 				: [];
 		}
 		if (match[1] === undefined) return [];
-		return [[match[1], match[2] ?? match[3] ?? match[4] ?? ""] as HtmlAttribute];
+		return [
+			[match[1], match[2] ?? match[3] ?? match[4] ?? ""] as HtmlAttribute,
+		];
 	});
 }
 
@@ -184,7 +195,10 @@ function splitAttributeList(value: string): string[] {
 
 	for (let index = 0; index < value.length; index += 1) {
 		const character = value[index] ?? "";
-		if ((character === '"' || character === "'") && (quote === "" || quote === character)) {
+		if (
+			(character === '"' || character === "'") &&
+			(quote === "" || quote === character)
+		) {
 			quote = quote === "" ? character : "";
 		} else if (character === "," && quote === "") {
 			entries.push(value.slice(start, index).trim());

@@ -115,23 +115,64 @@ function semanticParagraph(node: AsciidocNode, html: string): string {
 	return `${title}<p${attributes ? ` ${attributes}` : ""}>${paragraph[1]}</p>`;
 }
 
-function semanticAdmonition(html: string): string {
-	const aside = replaceOuterDiv(html, "aside");
-	const table = aside.match(
-		/^<aside([^>]*)>\n<table>\n<tr>\n<td class="icon">\n<div class="title">([\s\S]*?)<\/div>\n<\/td>\n<td class="content">\n([\s\S]*?)\n<\/td>\n<\/tr>\n<\/table>\n?<\/aside>$/,
+function semanticAdmonition(node: AsciidocNode, html: string): string {
+	const table = html.match(
+		/^<div([^>]*)>\n<table>\n<tr>\n<td class="icon">[\s\S]*?<\/td>\n<td class="content">\n([\s\S]*)\n<\/td>\n<\/tr>\n<\/table>\n?<\/div>$/,
 	);
-	if (!table) return aside;
-	const [, attributes = "", title = "", rawContent = ""] = table;
-
-	const content = rawContent.trim();
+	if (!table) return html;
+	const [, attributes = "", rawContent = ""] = table;
+	const name = String(node.getAttribute?.("name") ?? "note").toLowerCase();
+	const variants: Record<string, string> = {
+		note: "info",
+		tip: "success",
+		important: "brand",
+		warning: "warning",
+		caution: "danger",
+	};
+	const icons: Record<string, string> = {
+		note: "info",
+		tip: "lightbulb-outline",
+		important: "information",
+		warning: "warning",
+		caution: "dangerous",
+	};
+	const caption = String(node.getAttribute?.("textlabel") ?? name);
+	const content = rawContent
+		.trim()
+		.replace(
+			/^<div class="title">([\s\S]*?)<\/div>/,
+			'<p class="title">$1</p>',
+		);
 	const semanticContent =
-		/^<(?:address|article|aside|blockquote|dl|figure|h[1-6]|hr|ol|p|pre|section|table|ul)\b/.test(
+		/^<(?:address|article|aside|blockquote|div|dl|figure|h[1-6]|hr|ol|p|pre|section|table|ul|tp-[\w-]+)\b/.test(
 			content,
 		)
 			? content
 			: `<p>${content}</p>`;
 
-	return `<aside${attributes}>\n<header class="title">${title}</header>\n${semanticContent}\n</aside>`;
+	return `<tp-callout${attributes} variant="${variants[name] ?? "neutral"}" heading="${escapeAttribute(caption)}" icon="${icons[name] ?? "info"}">\n${semanticContent}\n</tp-callout>`;
+}
+
+/** Unwrap an untitled literal/listing, retaining its anchor and role on the pre. */
+function semanticPre(html: string): string {
+	const outer = html.match(/^<div([^>]*)>\n?([\s\S]*)\n?<\/div>$/);
+	if (!outer) return html;
+	const [, attributes = "", body = ""] = outer;
+	const roles = (attributes.match(/\sclass="([^"]*)"/)?.[1] ?? "")
+		.split(/\s+/)
+		.filter(
+			(name) => name && name !== "literalblock" && name !== "listingblock",
+		);
+	const extra = attributes.replace(/\sclass="[^"]*"/, "");
+	return unwrapClassedDiv(body, "content")
+		.trim()
+		.replace(/^<pre([^>]*)>/, (_, preAttributes: string) => {
+			const classes = preAttributes.match(/\sclass="([^"]*)"/)?.[1];
+			const merged = [
+				...new Set([...(classes ? classes.split(/\s+/) : []), ...roles]),
+			].join(" ");
+			return `<pre${preAttributes.replace(/\sclass="[^"]*"/, "")}${extra}${merged ? ` class="${merged}"` : ""}>`;
+		});
 }
 
 export async function convertSemanticNode(
@@ -147,7 +188,7 @@ export async function convertSemanticNode(
 		case "paragraph":
 			return semanticParagraph(node, html);
 		case "admonition":
-			return semanticAdmonition(html);
+			return semanticAdmonition(node, html);
 		case "pageBreak":
 			return html.replace(
 				/^<div class="page-break"><\/div>$/,
@@ -170,6 +211,8 @@ export async function convertSemanticNode(
 				/<div class="title">([\s\S]*?)<\/div>/g,
 				'<header class="title">$1</header>',
 			);
+		case "pre":
+			return semanticPre(html);
 		case "figure":
 			return unwrapClassedDiv(
 				replaceOuterDiv(html, "figure"),

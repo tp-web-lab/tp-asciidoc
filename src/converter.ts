@@ -1,4 +1,4 @@
-import { Html5Converter } from "@asciidoctor/core";
+import { AbstractNode, Html5Converter } from "@asciidoctor/core";
 import { convertAdmonition } from "./nodes/admonition.js";
 import { convertAudio } from "./nodes/audio.js";
 import { convertColist } from "./nodes/colist.js";
@@ -38,10 +38,32 @@ import { convertUlist } from "./nodes/ulist.js";
 import { convertVerse } from "./nodes/verse.js";
 import { convertVideo } from "./nodes/video.js";
 
+const fixedPassthroughNodes = new WeakSet<object>();
+
+/** Compatibility fix for the core 4.0.6 bare pass macro substitution default. */
+function fixPassthroughs(): void {
+	const prototype = AbstractNode.prototype as unknown as {
+		extractPassthroughs: (text: string) => string;
+		passthroughs?: Array<{ subs?: string[] }>;
+	};
+	if (fixedPassthroughNodes.has(prototype)) return;
+	fixedPassthroughNodes.add(prototype);
+	const extract = prototype.extractPassthroughs;
+	prototype.extractPassthroughs = function (text: string): string {
+		const result = extract.call(this, text);
+		// An omitted substitution list means no substitutions, not BASIC_SUBS.
+		for (const pass of this.passthroughs ?? []) {
+			if (pass && pass.subs === undefined) pass.subs = [];
+		}
+		return result;
+	};
+}
+
 /** HTML5 converter that removes Asciidoctor's presentational div wrappers. */
 export class SemanticHtml5Converter extends Html5Converter {
 	public constructor() {
 		super("html5");
+		fixPassthroughs();
 	}
 
 	override async convert_document(node: AsciidocNode): Promise<string> {

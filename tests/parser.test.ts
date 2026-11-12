@@ -61,6 +61,58 @@ describe("TpAsciidocParser", () => {
 		expect(html).not.toContain('<div class="sectionbody">');
 	});
 
+	it("shows all authors, email links and revision details with the embedded title", async () => {
+		const html = await parser.render(
+			"= Title\nAlice <alice@example.org>; Bob <bob@example.org>\nv2.0, 2026-11-12: Draft\n:showtitle:\n\nContent.",
+		);
+		expect(html).toContain(
+			'<p class="author">Alice &lt;<a href="mailto:alice@example.org">alice@example.org</a>&gt;</p>',
+		);
+		expect(html).toContain('<p class="author">Bob');
+		expect(html).toContain("Version 2.0 — 2026-11-12 — Draft");
+		expect(html.match(/document-details/g)).toHaveLength(1);
+	});
+
+	it("keeps document metadata hidden when the embedded title is hidden", async () => {
+		const html = await parser.render(
+			"= Title\nAlice <alice@example.org>\n\nContent.",
+		);
+		expect(html).not.toContain("Alice");
+		expect(html).not.toContain("document-details");
+	});
+
+	it("preserves annotated source from destructive browser highlighting", async () => {
+		const html = await parser.render(
+			'[source,ruby]\n----\nputs "Hello" # <1>\n----\n<1> Output',
+		);
+		expect(html).toContain('class="nohighlight"');
+		expect(html).toContain('<b class="conum">(1)</b>');
+	});
+
+	it("wraps plain listings in code without adding or removing indentation", async () => {
+		const html = await parser.render(".Listing\n----\nfirst\n  second\n----");
+		expect(html).toContain("<pre><code>first\n  second</code></pre>");
+	});
+
+	it("renders bare pass macros without escaping while preserving explicit substitutions", async () => {
+		const html = await parser.render(
+			"+++<u>first</u>+++\n\npass:[<u>second</u>]\n\npass:c[<u>escaped</u>]\n\n\\pass:[<u>literal</u>]\n\n----\npass:[<u>code</u>]\n----",
+		);
+		expect(html).toContain("<p><u>first</u></p>");
+		expect(html).toContain("<p><u>second</u></p>");
+		expect(html).toContain("&lt;u&gt;escaped&lt;/u&gt;");
+		expect(html).toContain("pass:[&lt;u&gt;literal&lt;/u&gt;]");
+		expect(html).toContain("pass:[&lt;u&gt;code&lt;/u&gt;]");
+	});
+
+	it("preserves raw pass macros in list items and table cells", async () => {
+		const html = await parser.render(
+			"* pass:[<u>list</u>]\n\n|===\n|pass:[<u>cell</u>]\n|===",
+		);
+		expect(html).toContain("<u>list</u>");
+		expect(html).toContain("<u>cell</u>");
+	});
+
 	it("preserves the preamble in embedded output", async () => {
 		const html = await parser.render(
 			"= A document\n:showtitle:\n\nPreamble.\n\n== A section\n\nContent.",
@@ -72,12 +124,43 @@ describe("TpAsciidocParser", () => {
 		expect(html).toContain('<section class="sect1">');
 	});
 
-	it("renders admonitions as asides instead of layout tables", async () => {
+	it("renders admonitions as callouts instead of layout tables", async () => {
 		const html = await parser.render("NOTE: Pay attention.");
 
 		expect(html).toBe(
-			'<aside class="admonitionblock note">\n<header class="title">Note</header>\n<p>Pay attention.</p>\n</aside>',
+			'<tp-callout class="admonitionblock note" variant="info" heading="Note" icon="info">\n<p>Pay attention.</p>\n</tp-callout>',
 		);
+		expect(html).not.toContain("<table>");
+	});
+
+	it.each([
+		["NOTE", "info", "info"],
+		["TIP", "success", "lightbulb-outline"],
+		["IMPORTANT", "brand", "information"],
+		["WARNING", "warning", "warning"],
+		["CAUTION", "danger", "dangerous"],
+	])(
+		"renders %s with the %s variant even with font icons",
+		async (name, variant, icon) => {
+			const html = await parser.render(`:icons: font\n\n${name}: A *message*.`);
+			expect(html).toContain(
+				`<tp-callout class="admonitionblock ${name.toLowerCase()}" variant="${variant}"`,
+			);
+			expect(html).toContain(`icon="${icon}"`);
+			expect(html).toContain("<p>A <strong>message</strong>.</p>");
+			expect(html).not.toContain("<table>");
+		},
+	);
+
+	it("preserves admonition anchors, roles, captions and rich block content", async () => {
+		const html = await parser.render(
+			':note-caption: A "note"\n\n[#notice.custom]\n.A *title*\n[NOTE]\n====\nA paragraph.\n\n* First\n* Second\n====',
+		);
+		expect(html).toContain('id="notice"');
+		expect(html).toContain('class="admonitionblock note custom"');
+		expect(html).toContain('heading="A &quot;note&quot;"');
+		expect(html).toContain('<p class="title">A <strong>title</strong></p>');
+		expect(html).toContain("<ul>");
 		expect(html).not.toContain("<table>");
 	});
 
@@ -150,5 +233,34 @@ describe("TpAsciidocParser", () => {
 		expect(html).toContain("include::advanced-example.adoc[]");
 		expect(html).not.toContain("__TP_ADOCVIEWER_INCLUDE__");
 		expect(fetchMock).not.toHaveBeenCalled();
+	});
+});
+
+describe("literal and listing captions", () => {
+	it("renders untitled preformatted blocks without figures and preserves whitespace", async () => {
+		const parser = new TpAsciidocParser();
+		expect(await parser.render(" A literal paragraph.\n Another line.")).toBe(
+			"<pre>A literal paragraph.\nAnother line.</pre>",
+		);
+		const html = await parser.render(
+			'[#example.custom]\n[source,javascript]\n----\nconst value = "<div>";\n----',
+		);
+		expect(html).not.toContain("<figure");
+		expect(html).toMatch(/<pre[^>]*id="example"/);
+		expect(html).toContain("custom");
+		expect(html).toContain('data-lang="javascript"');
+		expect(html).toContain("&lt;div&gt;");
+	});
+	it("keeps titled literals and listings in figures with captions", async () => {
+		const parser = new TpAsciidocParser();
+		for (const source of [
+			".Literal title\n....\nLiteral text\n....",
+			".Code title\n[source,javascript]\n----\nconst n = 1;\n----",
+		]) {
+			const html = await parser.render(source);
+			expect(html).toContain("<figure");
+			expect(html).toContain("<figcaption>");
+			expect(html).toContain("<pre");
+		}
 	});
 });
