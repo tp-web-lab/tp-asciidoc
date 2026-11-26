@@ -14,6 +14,7 @@ describe("browser assets postprocessor", () => {
 		);
 
 		expect(html).toContain("highlight.js/11.11.1/highlight.min.js");
+		expect(html).not.toContain('rel="stylesheet"');
 		expect(html).toContain("hljs?.highlightAll()");
 		expect(html).not.toContain("MathJax.js");
 	});
@@ -115,6 +116,7 @@ describe("browser assets postprocessor", () => {
 		const context: {
 			MathJax?: {
 				asciimath?: { delimiters: string[][] };
+				tex?: { processEscapes: boolean };
 				startup?: { promise: Promise<void> };
 			};
 		} = {};
@@ -123,6 +125,8 @@ describe("browser assets postprocessor", () => {
 			["\\$", "\\$"],
 			["`", "`"],
 		]);
+		// TeX must not consume AsciiDoc’s \$ delimiters before AsciiMath.
+		expect(context.MathJax?.tex?.processEscapes).toBe(false);
 		const running = { startup: { promise: Promise.resolve() } };
 		context.MathJax = running;
 		runInNewContext(configuration, context);
@@ -153,6 +157,7 @@ An equation: stem:[x^2].`),
 		);
 
 		expect(html).toContain("highlight.js/11.11.1/highlight.min.js");
+		expect(html).not.toContain('rel="stylesheet"');
 		expect(html).toContain("mathjax@4/tex-svg.js");
 	});
 });

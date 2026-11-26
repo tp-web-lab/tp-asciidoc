@@ -1,8 +1,7 @@
 import { type Document, Postprocessor, type Registry } from "@asciidoctor/core";
 import { toolLoadedScript } from "@tp/tp-utilities";
 
-const HIGHLIGHT_ASSETS = `<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/styles/default.min.css" data-tp-asciidoc-asset="highlight.js">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js" data-tp-asciidoc-asset="highlight.js"></script>
+const HIGHLIGHT_ASSETS = `<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js" data-tp-asciidoc-asset="highlight.js"></script>
 <script data-tp-asciidoc-asset="highlight.js">
 (() => {
   const ready = () => {
@@ -21,12 +20,14 @@ const MATHJAX_READY = toolLoadedScript(
 	'"SVG"',
 );
 
+// AsciiDoc wraps AsciiMath in \$; TeX escape processing would consume those markers.
 const MATHJAX_ASSETS = `<script data-tp-asciidoc-asset="mathjax">
 if (!globalThis.MathJax?.startup?.promise) globalThis.MathJax = {
   loader: { load: ["input/tex", "input/asciimath", "output/svg"] },
   tex: {
     inlineMath: [["\\\\(", "\\\\)"]],
     displayMath: [["\\\\[", "\\\\]"]],
+    processEscapes: false,
     tags: "none"
   },
   asciimath: {

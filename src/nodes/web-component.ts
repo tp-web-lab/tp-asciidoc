@@ -96,13 +96,29 @@ export function renderComponent(
 		.slice(1)
 		.flatMap((part) => part.split(/[%#]/, 1))
 		.filter(Boolean);
-	const attributes = collectAttributes(node, classes);
+	const allAttributes = collectHtmlAttributes(node, classes);
+	if (
+		allAttributes.some(
+			([name, value]) => name === "tp-empty" && String(value) === "true",
+		)
+	)
+		content = "";
+	const attributes = allAttributes.filter(([name]) => name !== "tp-empty");
 	const renderedAttributes = attributes
 		.map(([name, value]) =>
 			value === null ? ` ${name}` : ` ${name}="${escapeAttribute(value)}"`,
 		)
 		.join("");
 
+	if (/^h[1-6]$/.test(tag))
+		content = content.replace(/<\/?p(?:\s[^>]*)?>/g, "");
+	if (tag === "p") {
+		const paragraph = /^\s*<p>([\s\S]*)<\/p>\s*$/.exec(content);
+		// A block directive renders its inline body through a paragraph node.
+		// Keep the author's attributes on that paragraph, without nesting p tags.
+		if (paragraph && !/<\/?p(?:\s|>)/.test(paragraph[1] ?? ""))
+			content = paragraph[1] ?? "";
+	}
 	if (isVoidTag(tag)) return `<${tag}${renderedAttributes}>`;
 	return `<${tag}${renderedAttributes}>${content}</${tag}>`;
 }
@@ -111,15 +127,18 @@ export function readRawBlockContent(node: AsciidocNode): string {
 	return node.getSource?.() ?? node.getLines?.().join("\n") ?? "";
 }
 
-function collectAttributes(
+export function collectHtmlAttributes(
 	node: AsciidocNode,
-	declarationClasses: string[],
+	declarationClasses: string[] = [],
+	inlineDeclarations = true,
 ): HtmlAttribute[] {
 	const attributes = node.getAttributes?.() ?? {};
 	const output: HtmlAttribute[] = [];
 	const role = readString(node.role);
 	const roleIsDeclaration =
-		!readString(node.getStyle?.()) && readInlineComponentTag(node) !== null;
+		inlineDeclarations &&
+		!readString(node.getStyle?.()) &&
+		readInlineComponentTag(node) !== null;
 	const id =
 		readString(node.id ?? node.getAttribute?.("id")) ||
 		(role.match(/#([a-z0-9_-]+)/i)?.[1] ?? "");
@@ -157,22 +176,86 @@ function collectAttributes(
 	return mergeAttributes(output);
 }
 
-function readInlineSourceAttributes(
+export function readInlineSourceAttributes(
 	node: AsciidocNode,
 	tag: string,
 ): HtmlAttribute[] {
 	const source = node.getParent?.()?.getSource?.() ?? "";
 	const text = node.getText?.() ?? "";
-	if (!source || !tag || !text) return [];
+	if (!source || !text) return [];
+
+	if (!tag) {
+		const plain = (value: string) =>
+			value
+				.replace(/&amp;/g, "&")
+				.replace(/&#(x[0-9a-f]+|[0-9]+);/gi, (_all, n: string) =>
+					String.fromCodePoint(
+						n.charAt(0).toLowerCase() === "x"
+							? Number.parseInt(n.slice(1), 16)
+							: Number(n),
+					),
+				)
+				.replace(/<[^>]*>/g, "")
+				.replace(/&nbsp;|&#160;|&#x[aA]0;/g, "\u00a0")
+				.replace(/\s+/g, " ")
+				.replace(/\[[^\]]+\]#{1,2}/g, "")
+				.replace(/[`*_#]/g, "");
+		const candidates = [...source.matchAll(/\[([^\]]+)\](#{1,2})/g)].map(
+			(open) => {
+				const start = (open.index ?? 0) + open[0].length;
+				const end = source.indexOf(open[2] || "#", start);
+				return ["", open[1] || "", source.slice(start, end)] as const;
+			},
+		);
+		const match = candidates.find(
+			(candidate) =>
+				plain(candidate[2]) === plain(text) &&
+				(!node.role || candidate[1].startsWith(node.role)),
+		);
+		if (!match || !/^[a-z_:][a-z0-9_.:-]*=/i.test(match[1] ?? "")) return [];
+		return splitAttributeList(match[1] ?? "").flatMap((entry) => {
+			const item =
+				/^([a-z_:][a-z0-9_.:-]*)=(?:"([^"]*)"|'([^']*)'|(.*))$/i.exec(entry);
+			return item
+				? [
+						[
+							item[1] ?? "",
+							item[2] ?? item[3] ?? item[4] ?? "",
+						] as HtmlAttribute,
+					]
+				: [];
+		});
+	}
 
 	const expression = new RegExp(
-		`\\[${escapeRegExp(tag)}((?:,(?:[^\\]"']+|"[^"]*"|'[^']*')*)?)\\]#${escapeRegExp(text)}#`,
+		`\\[${escapeRegExp(tag)}((?:[^\\]"']|"[^"]*"|'[^']*')*)\\](#{1,2})${escapeRegExp(text)}\\2`,
 		"i",
 	);
-	const attributeList = source.match(expression)?.[1];
+	const plain = (value: string) =>
+		value
+			.replace(/&amp;/g, "&")
+			.replace(/&#(x[0-9a-f]+|[0-9]+);/gi, (_all, n: string) =>
+				String.fromCodePoint(
+					n.charAt(0).toLowerCase() === "x"
+						? Number.parseInt(n.slice(1), 16)
+						: Number(n),
+				),
+			)
+			.replace(/<[^>]*>/g, "")
+			.replace(/[`*_]/g, "");
+	const candidate = [
+		...source.matchAll(/\[([^\]]+)\](#{1,2})([\s\S]*?)\2/g),
+	].find(
+		(m) => m[1]?.startsWith(`${tag},`) && plain(m[3] ?? "") === plain(text),
+	);
+	const attributeList =
+		source.match(expression)?.[1] ?? candidate?.[1]?.slice(tag.length);
 	if (!attributeList) return [];
 
-	return splitAttributeList(attributeList.slice(1)).flatMap((entry) => {
+	// Shorthand roles/IDs precede the comma-separated named attributes.
+	return splitAttributeList(
+		attributeList.replace(/^[^,]*/, "").slice(1),
+	).flatMap((entry) => {
 		const match = entry.match(
 			/^([a-z_:][a-z0-9_.:-]*)=(?:"([^"]*)"|'([^']*)'|(.*))$/i,
 		);

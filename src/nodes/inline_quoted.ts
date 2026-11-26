@@ -1,6 +1,10 @@
 import type { AsciidocNode, BaseConversion } from "./shared.js";
-import { convertSemanticNode } from "./shared.js";
-import { readInlineComponentTag, renderComponent } from "./web-component.js";
+import { convertSemanticNode, nativeAttributes } from "./shared.js";
+import {
+	readInlineComponentTag,
+	readInlineSourceAttributes,
+	renderComponent,
+} from "./web-component.js";
 
 export async function convertInlineQuoted(
 	node: AsciidocNode,
@@ -10,5 +14,37 @@ export async function convertInlineQuoted(
 	if (tag) {
 		return renderComponent(node, tag, node.getText?.() ?? "");
 	}
-	return convertSemanticNode("identity", node, base);
+	const result = await convertSemanticNode("identity", node, base);
+	if (!/^<(?:span|mark)\b/.test(result)) return result;
+	const named = readInlineSourceAttributes(node, "");
+	if (named.length) {
+		const proxy = Object.create(node) as AsciidocNode;
+		proxy.role = String(Object.fromEntries(named).role ?? "");
+		proxy.id = String(Object.fromEntries(named).id ?? "");
+		const values = Object.fromEntries(named);
+		const empty = values["tp-empty"] === "true";
+		delete values["tp-empty"];
+		proxy.getAttributes = () => values;
+		return `<span${nativeAttributes(proxy)}>${empty ? "" : (node.getText?.() ?? "")}</span>`;
+	}
+	const first = /^([a-z_:][a-z0-9_.:-]*)=(?:"([^"]*)"|'([^']*)'|(.*))$/i.exec(
+		node.role ?? "",
+	);
+	if (first) {
+		const proxy = Object.create(node) as AsciidocNode;
+		proxy.role = null;
+		proxy.getAttributes = () => ({
+			...node.getAttributes?.(),
+			[first[1] ?? ""]: first[2] ?? first[3] ?? first[4] ?? "",
+		});
+		return `<span${nativeAttributes(proxy)}>${node.getText?.() ?? ""}</span>`;
+	}
+
+	const attrs = nativeAttributes(node);
+	if (attrs && /^<(?:span|mark)\b/.test(result))
+		return result.replace(
+			/^<(?:span|mark)[^>]*>([\s\S]*)<\/(?:span|mark)>$/,
+			`<span${attrs}>$1</span>`,
+		);
+	return result;
 }

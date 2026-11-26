@@ -1,22 +1,35 @@
+import { applyNativeContainers, nativeFigureHtml } from "@tp/tp-utilities";
 import type { AsciidocNode, BaseConversion } from "./shared.js";
 import { convertSemanticNode } from "./shared.js";
 import {
+	isRawTextTag,
 	readBlockComponentTag,
 	readRawBlockContent,
 	renderComponent,
-	isRawTextTag,
 } from "./web-component.js";
 
 export async function convertExample(
 	node: AsciidocNode,
 	base: BaseConversion,
 ): Promise<string> {
+	const media = node.getAttribute?.("media-container");
+	if (media)
+		return applyNativeContainers(
+			`<blockquote media-container="${media}">${(await node.getContent?.()) ?? ""}</blockquote>`,
+		);
+	const layout = node.getAttribute?.("figure-layout");
+	if (layout) {
+		const content = ((await node.getContent?.()) ?? "").replace(
+			/<figure class="imageblock">\s*(<img\b[^>]*>)\s*<\/figure>/g,
+			"$1",
+		);
+		return nativeFigureHtml(content, String(layout));
+	}
 	const tag = readBlockComponentTag(node);
 	if (tag) {
-		const content =
-			isRawTextTag(tag)
-				? readRawBlockContent(node)
-				: ((await node.getContent?.()) ?? "");
+		const content = isRawTextTag(tag)
+			? readRawBlockContent(node)
+			: ((await node.getContent?.()) ?? "");
 		return renderComponent(node, tag, content);
 	}
 

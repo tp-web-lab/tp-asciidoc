@@ -1,9 +1,13 @@
 import type { AsciidocNode, BaseConversion } from "./shared.js";
-import { convertSemanticNode } from "./shared.js";
+import { convertSemanticNode, nativeAttributes } from "./shared.js";
 
-export function convertFloatingTitle(
+export async function convertFloatingTitle(
 	node: AsciidocNode,
 	base: BaseConversion,
 ): Promise<string> {
-	return convertSemanticNode("identity", node, base);
+	const html = await convertSemanticNode("identity", node, base);
+	return html.replace(
+		/<h([1-6])[^>]*>/,
+		(_all, level: string) => `<h${level}${nativeAttributes(node)}>`,
+	);
 }

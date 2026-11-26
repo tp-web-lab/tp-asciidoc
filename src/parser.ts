@@ -5,13 +5,19 @@ import {
 	load,
 	type Registry,
 } from "@asciidoctor/core";
-import { reportToolLoaded } from "@tp/tp-utilities";
-
+import {
+	applyNativeAttributes,
+	applyNativePresentation,
+	extractNativeNumbering,
+	numberDocumentHtml,
+	reportToolLoaded,
+} from "@tp/tp-utilities";
 import { SemanticHtml5Converter } from "./converter.js";
 import { registerAdocViewer } from "./extensions/adocviewer/adocviewer.js";
 import { registerBrowserAssets } from "./extensions/browser-assets/browser-assets.js";
 import { registerLoremIpsum } from "./extensions/lorem-ipsum/lorem-ipsom.js";
 import { registerWebComponents } from "./extensions/web-component/web-component.js";
+import { prepareNestedSpans } from "./nested-spans.js";
 
 export type TpAsciidocOptions = Record<string, unknown>;
 
@@ -72,7 +78,12 @@ export class TpAsciidocParser {
 		source: string,
 		options: TpAsciidocOptions = {},
 	): Promise<string> {
-		const output = await convert(source, {
+		const numbering = extractNativeNumbering(source, "asciidoc");
+		source = numbering.source;
+		const nested = await prepareNestedSpans(source, (body) =>
+			this.render(body, { ...options, doctype: "inline" }),
+		);
+		let output = await convert(nested.source, {
 			embedded: true,
 			extension_registry: this.extensions,
 			...this.resolveOptions(options),
@@ -83,7 +94,29 @@ export class TpAsciidocParser {
 			throw new TypeError("AsciiDoc conversion did not produce HTML.");
 		}
 
-		return output;
+		for (const match of [...output.matchAll(/ list-item-markup="([^"]*)"/g)]) {
+			const entries = [];
+			for (const entry of (match[1] || "").split(";")) {
+				const pair = /^\s*([1-9][0-9]*)=(.*)$/.exec(entry);
+				if (!pair) throw new SyntaxError("Invalid list-item-markup");
+				const html = await convert(decodeURIComponent(pair[2] || ""), {
+					embedded: true,
+					doctype: "inline",
+					extension_registry: this.extensions,
+					...this.resolveOptions(options),
+					converter: this.converter,
+				});
+				entries.push(`${pair[1]}=${encodeURIComponent(String(html))}`);
+			}
+			output = output.replace(
+				match[0],
+				` list-item-html="${entries.join(";")}"`,
+			);
+		}
+		return numberDocumentHtml(
+			applyNativeAttributes(applyNativePresentation(nested.restore(output))),
+			numbering.config,
+		);
 	}
 
 	/** Alias of render, matching Asciidoctor's conversion terminology. */

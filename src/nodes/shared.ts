@@ -1,3 +1,5 @@
+import { collectHtmlAttributes } from "./web-component.js";
+
 export type AsciidocNode = {
 	id?: string | null;
 	role?: string | null;
@@ -66,6 +68,10 @@ export function normalizeEmbeddedStylesheet(html: string): string {
 
 function semanticDocument(html: string): string {
 	return normalizeEmbeddedStylesheet(html)
+		.replace(
+			/<div id="toc"([^>]*)>([\s\S]*?<\/ul>)\s*<\/div>/g,
+			'<nav id="toc"$1>$2</nav>',
+		)
 		.replace(/<div id="header"([^>]*)>/g, "<header$1>")
 		.replace(/<\/div>(?=\n<div id="content")/g, "</header>")
 		.replace(/<div id="content"([^>]*)>/g, "<main$1>")
@@ -76,9 +82,7 @@ function semanticDocument(html: string): string {
 		.replace(/<div id="footnotes"([^>]*)>/g, '<section id="footnotes"$1>')
 		.replace(/<\/div>(?=\n<div id="footer"|\n<\/body>)/g, "</section>")
 		.replace(/<div id="footer"([^>]*)>/g, "<footer$1>")
-		.replace(/<\/div>(?=\n<\/body>)/g, "</footer>")
-		.replace(/<div id="toc"([^>]*)>/g, '<nav id="toc"$1>')
-		.replace(/<\/div>(?=\n(?:<main|<section|<h|<ul))/g, "</nav>");
+		.replace(/<\/div>(?=\n<\/body>)/g, "</footer>");
 }
 
 function escapeAttribute(value: string): string {
@@ -87,6 +91,16 @@ function escapeAttribute(value: string): string {
 		.replaceAll('"', "&quot;")
 		.replaceAll("<", "&lt;")
 		.replaceAll(">", "&gt;");
+}
+
+/** Attributes explicitly authored on a native block belong to its semantic element. */
+export function nativeAttributes(node: AsciidocNode): string {
+	return collectHtmlAttributes(node, [], false)
+		.filter(([name]) => !["subs", "hardbreaks", "nowrap"].includes(name))
+		.map(([name, value]) =>
+			value === null ? ` ${name}` : ` ${name}="${escapeAttribute(value)}"`,
+		)
+		.join("");
 }
 
 function semanticParagraph(node: AsciidocNode, html: string): string {
@@ -100,12 +114,14 @@ function semanticParagraph(node: AsciidocNode, html: string): string {
 		/(?:^|;)\s*(?:--[\w-]+|[a-z][\w-]*)\s*:/i.test(style)
 			? style
 			: "";
-	const attributes = [
-		node.id ? `id="${escapeAttribute(node.id)}"` : "",
-		node.role ? `class="${escapeAttribute(node.role)}"` : "",
-		cssStyle ? `style="${escapeAttribute(cssStyle)}"` : "",
-	]
-		.filter(Boolean)
+	const authorAttributes = collectHtmlAttributes(node, [], false).filter(
+		([name]) => !["subs", "hardbreaks", "nowrap"].includes(name),
+	);
+	if (cssStyle) authorAttributes.push(["style", cssStyle]);
+	const attributes = authorAttributes
+		.map(([name, value]) =>
+			value === null ? name : `${name}="${escapeAttribute(value)}"`,
+		)
 		.join(" ");
 	const title =
 		node.hasTitle?.() && node.title
@@ -202,7 +218,16 @@ export async function convertSemanticNode(
 		case "dlist":
 			return moveContainerAttributesTo(html, "dl");
 		case "section":
-			return unwrapClassedDiv(replaceOuterDiv(html, "section"), "sectionbody");
+			return unwrapClassedDiv(replaceOuterDiv(html, "section"), "sectionbody")
+				.replace(/^<section class="(sect[1-6])[^"]*">/, '<section class="$1">')
+				.replace(
+					/<h([1-6])([^>]*)>/,
+					(_all, level: string, existing: string) => {
+						const attrs = nativeAttributes(node);
+						const retained = existing.replace(/\s(?:id|class)="[^"]*"/g, "");
+						return `<h${level}${attrs}${retained}>`;
+					},
+				);
 		case "aside":
 			return unwrapClassedDiv(
 				replaceOuterDiv(html, "aside"),
@@ -223,6 +248,7 @@ export async function convertSemanticNode(
 			);
 		case "blockquote":
 			return replaceOuterDiv(html, "figure")
+				.replace(/<blockquote>/, `<blockquote${nativeAttributes(node)}>`)
 				.replace(
 					/<div class="title">([\s\S]*?)<\/div>/g,
 					"<figcaption>$1</figcaption>",

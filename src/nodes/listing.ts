@@ -1,3 +1,4 @@
+import { restoreLiteralTail } from "@tp/tp-utilities";
 import type { AsciidocNode, BaseConversion } from "./shared.js";
 import { convertSemanticNode } from "./shared.js";
 import {
@@ -15,11 +16,50 @@ export async function convertListing(
 		return renderComponent(node, tag, node.getSource?.() ?? "");
 	}
 
+	const tail = node.getAttribute?.("literal-tail");
+	const literal = restoreLiteralTail(
+		node.getSource?.() || "",
+		tail === undefined || tail === null ? undefined : String(tail),
+	);
+	if (
+		node.getAttribute?.("linenums") != null &&
+		node.getStyle?.() === "source"
+	) {
+		const escapeHtml = (value: string) =>
+			value
+				.replaceAll("&", "&amp;")
+				.replaceAll('"', "&quot;")
+				.replaceAll("<", "&lt;")
+				.replaceAll(">", "&gt;");
+		const requestedStart = String(node.getAttribute?.("start", "1") ?? "1");
+		const start = /^[1-9][0-9]*$/.test(requestedStart) ? requestedStart : "1";
+		const language = String(
+			node.getAttribute?.("language", "plaintext") ?? "plaintext",
+		);
+		const theme = String(node.getAttribute?.("role") ?? "")
+			.split(/\s+/)
+			.find((value) => ["tp-dark", "tp-light"].includes(value));
+		const code = `<tp-code-editor${theme ? ` class="${theme}"` : ""} readonly line-numbers line-number-start="${start}" language="${escapeHtml(language)}" value="${escapeHtml(literal)}"></tp-code-editor>`;
+		return node.hasTitle?.()
+			? `<figure>${code}<figcaption>${escapeHtml(String(node.title ?? ""))}</figcaption></figure>`
+			: code;
+	}
+
 	let html = await convertSemanticNode(
 		node.hasTitle?.() ? "figure" : "pre",
 		node,
 		base,
 	);
+	if (tail !== undefined && tail !== null) {
+		const escaped = literal
+			.replaceAll("&", "&amp;")
+			.replaceAll("<", "&lt;")
+			.replaceAll(">", "&gt;");
+		html = html.replace(
+			/(<code\b[^>]*>)[\s\S]*?(<\/code>)/,
+			(_all, open: string, close: string) => open + escaped + close,
+		);
+	}
 	// Listings without a language still contain code and need the same controls.
 	html = html.replace(
 		/<pre([^>]*)>([\s\S]*?)<\/pre>/g,

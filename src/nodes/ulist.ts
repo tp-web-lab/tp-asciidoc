@@ -1,9 +1,24 @@
+import { listOptionNames, nativeOptionAttributes } from "@tp/tp-utilities";
 import type { AsciidocNode, BaseConversion } from "./shared.js";
 import { convertSemanticNode } from "./shared.js";
 
-export function convertUlist(
+export async function convertUlist(
 	node: AsciidocNode,
 	base: BaseConversion,
 ): Promise<string> {
-	return convertSemanticNode("ulist", node, base);
+	let html = await convertSemanticNode("ulist", node, base);
+	const options = Object.fromEntries(
+		listOptionNames.flatMap((key) => {
+			const value = node.getAttribute?.(key);
+			return value === undefined || value === null
+				? []
+				: [[key, String(value)]];
+		}),
+	);
+	html = html.replace(/<ul\b[^>]*>/, (opening) => {
+		for (const key of listOptionNames)
+			opening = opening.replace(new RegExp(` ${key}="[^"]*"`, "g"), "");
+		return opening;
+	});
+	return html.replace(/<ul\b/, `<ul${nativeOptionAttributes(options)}`);
 }
