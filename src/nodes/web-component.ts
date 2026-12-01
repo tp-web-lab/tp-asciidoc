@@ -32,6 +32,7 @@ const INLINE_TAGS = new Set([
 	"meter",
 	"noscript",
 	"object",
+	"option",
 	"output",
 	"picture",
 	"progress",
@@ -112,6 +113,8 @@ export function renderComponent(
 
 	if (/^h[1-6]$/.test(tag))
 		content = content.replace(/<\/?p(?:\s[^>]*)?>/g, "");
+	// Inline options in a select block are grouped into paragraphs by Asciidoctor.
+	if (tag === "select") content = content.replace(/<\/?p>/g, "");
 	if (tag === "p") {
 		const paragraph = /^\s*<p>([\s\S]*)<\/p>\s*$/.exec(content);
 		// A block directive renders its inline body through a paragraph node.

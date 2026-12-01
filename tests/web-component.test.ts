@@ -103,6 +103,17 @@ An inline [mark]#highlight#, an image [img,src=icon.svg,alt=Icon]#ignored#, and 
 		expect(html).toContain("<select>Choice</select>");
 	});
 
+	it("renders inline options directly inside a select block", async () => {
+		const html = await new TpAsciidocParser().render(`[select]
+====
+[option%value]#Random puzzle#
+[option,value="0"]#Basic usage#
+====`);
+		expect(html.replace(/>\s+</g, "><")).toContain(
+			'<select><option value>Random puzzle</option><option value="0">Basic usage</option></select>',
+		);
+	});
+
 	it("renders ruby helpers inline and param as a void block element", async () => {
 		const parser = new TpAsciidocParser();
 		const html = await parser.render(`[ruby]#漢# [rp]#(# [rt]#kan#
