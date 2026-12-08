@@ -156,7 +156,7 @@ The TP `tp-empty=true` option on an inline span/role consumes its required sourc
 
 ## Automatic numbering and conversion
 
-Automatic numbering retains document-local decimal section, figure, table and code counters during conversion. New headings and captioned objects are numbered from the retained counters. Convert back to Markdown to recover editable counter settings. Arbitrary TeX counter programs, alphabetic formats, per-chapter object resets and nested numbering scopes are outside this subset.
+Automatic numbering retains document-local decimal section, figure, table and code counters during conversion. New headings and captioned objects are numbered from the retained counters. Convert back to Markdown to recover editable counter settings. Object series restart at each h1 by default. Set `within` to a heading level (1–6) or to `false` for one sequence per page.
 
 See the Automatic numbering section in the language documentation for native declarations and TP options. The semantic HTML includes a non-visible `template[data-tp-numbering]` and identifiable generated labels. Conversion retains the rules; HTML exports include a standalone runtime. Labels typed as ordinary text are never inferred to be automatic.
 
@@ -177,3 +177,13 @@ Supported declaration example:
 ```
 
 Exercise and example counters are also supported. Their semantic targets use `data-numbering="exercise"` or `data-numbering="example"`. Defaults are labels `Exercise` and `Example`, start `1` and no prefix. They are independent, opt-in counters. Conversions retain their rules and stable IDs; interactive questions retain component syntax.
+
+### Author-defined numbering series
+
+To number every musical score in document order, declare a series once:
+
+```asciidoc
+:tp-numbering: {"score":{"label":"Partition","selector":"tp-abc-music"}}
+```
+
+Each series has its own counter. Use a CSS selector to match objects automatically or mark individual objects with `data-numbering="score"`. See the [shared numbering rules](https://github.com/tp-web-lab/tp-utilities#automatic-document-numbering) for captions, exclusions and built-in series.
