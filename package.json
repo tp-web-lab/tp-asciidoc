@@ -69,7 +69,7 @@
     "web-components",
     "education"
   ],
-  "license": "MIT",
+  "license": "EUPL-1.2",
   "dependencies": {
     "@asciidoctor/core": "^4.0.6",
     "highlight.js": "^11.11.1",
