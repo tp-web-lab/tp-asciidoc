@@ -4,21 +4,21 @@
 designed specifically for the browser. Its only output format is
 [**semantic HTML**](https://developer.mozilla.org/en-US/curriculum/core/semantic-html/).
 
-tp-asciidoc is CSS-agnostic.
+**tp-asciidoc** is CSS-agnostic.
 The generated HTML requires no particular stylesheet. You can keep the browser’s
 default styles, write your own CSS or use a stylesheet such as
 [Water.css](https://watercss.kognise.dev/), [Simple.css](https://simplecss.org/)
 or [matcha.css](https://matcha.mizu.sh/). They style standard HTML elements
 without requiring you to add classes.
 
-`tp-asciidoc` supports [**standard HTML custom elements**](https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_custom_elements).
+**tp-asciidoc** supports [**standard HTML custom elements**](https://developer.mozilla.org/en-US/docs/Web/API/Web_components/Using_custom_elements).
 You can mix AsciiDoc with standard HTML custom elements. These elements can render
 their content in the light DOM or a shadow DOM. To use a component that exists
 only in a framework’s virtual DOM, first expose it as a custom element.
 
 Documentation : [https://tp-web-lab.github.io/tp-docs/asciidoc/](https://tp-web-lab.github.io/tp-docs/asciidoc/)
 
-`tp-asciidoc` is published under the [European Union Public Licence (EUPL) 1.2](./LICENSE).
+**tp-asciidoc** is published under the [European Union Public Licence (EUPL) 1.2](./LICENSE).
 
 ## Quick start
 
