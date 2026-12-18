@@ -5,7 +5,7 @@ Convert AsciiDoc to semantic HTML in the browser or inspect its document tree.
 Documentation : [https://tp-web-lab.github.io/tp-docs/asciidoc/](https://tp-web-lab.github.io/tp-docs/asciidoc/)
 
 Built on [Asciidoctor.js](https://github.com/asciidoctor/asciidoctor.js),
-`tp-asciidoc` supports standard HTML custom elements and lets you choose your own CSS.
+`tp-asciidoc` supports standard HTML custom elements and is CSS-agnostic.
 
 `tp-asciidoc` is published under the [European Union Public Licence (EUPL) 1.2](./LICENSE).
 
