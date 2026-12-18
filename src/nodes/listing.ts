@@ -7,6 +7,12 @@ import {
 	renderComponent,
 } from "./web-component.js";
 
+/**
+ * Render source code, using a read-only editor for numbered listings and preserving literal tails.
+ * @param node The listing with source text and display options.
+ * @param base Callback that renders this node with the original HTML5 converter.
+ * @returns HTML for the code listing or read-only editor.
+ */
 export async function convertListing(
 	node: AsciidocNode,
 	base: BaseConversion,
@@ -25,6 +31,7 @@ export async function convertListing(
 		node.getAttribute?.("linenums") != null &&
 		node.getStyle?.() === "source"
 	) {
+		/** Encode literal source for the code editor’s value attribute. */
 		const escapeHtml = (value: string) =>
 			value
 				.replaceAll("&", "&amp;")

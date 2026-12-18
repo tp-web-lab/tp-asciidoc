@@ -1,6 +1,13 @@
 import { mediaOptionNames, nativeMediaHtml } from "@tp/tp-utilities";
 import type { AsciidocNode, BaseConversion } from "./shared.js";
 import { convertSemanticNode } from "./shared.js";
+/**
+ * Use explicit HTML media settings when `tp-media=true`, otherwise convert the media block as a figure.
+ * @param kind Media element to generate, either audio or video.
+ * @param node The media block and its playback options.
+ * @param base Callback that renders this node with the original HTML5 converter.
+ * @returns HTML for the player or its enclosing figure.
+ */
 export async function convertMedia(
 	kind: "audio" | "video",
 	node: AsciidocNode,

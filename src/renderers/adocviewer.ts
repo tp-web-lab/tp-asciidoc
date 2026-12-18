@@ -1,18 +1,25 @@
 import hljs from "highlight.js/lib/core";
 import asciidocLanguage from "highlight.js/lib/languages/asciidoc";
 import xmlLanguage from "highlight.js/lib/languages/xml";
+import darkTheme from "highlight.js/styles/github-dark.css?inline";
 
+import { viewerContent } from "../extensions/adocviewer/adocviewer.js";
 import { TpAsciidocParser } from "../parser.js";
 
 hljs.registerLanguage("asciidoc", asciidocLanguage);
 hljs.registerLanguage("html", xmlLanguage);
 
+/** Settings for initializing viewers with {@link renderAdocViewers}. */
 export type AdocViewerRuntimeOptions = {
+	/** Parser to use for newly initialized viewers. Omit to use the built-in parser. */
 	parser?: TpAsciidocParser;
 };
 
+/** One source snippet available in the viewer selector. */
 type AdocViewerExample = {
+	/** Title shown in the example selector. */
 	label: string;
+	/** AsciiDoc displayed and converted for this selection. */
 	source: string;
 };
 
@@ -114,6 +121,26 @@ const CSS = `
   white-space: inherit;
 }
 
+/* Scope Highlight.js to the viewer, including standalone pages without TP styles. */
+.tp-adocviewer pre.tp-dark {
+  ${darkTheme}
+}
+
+.tp-adocviewer pre.tp-dark,
+.tp-adocviewer pre.tp-dark > code {
+  color-scheme: dark;
+  background: #0d1117;
+  color: #c9d1d9;
+}
+
+.tp-adocviewer pre.tp-dark > code {
+  box-sizing: border-box;
+  padding: 0.65rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  min-inline-size: 0;
+}
+
 .tp-adocviewer-output > pre,
 .tp-adocviewer-output pre {
   max-block-size: none;
@@ -158,7 +185,95 @@ const CSS = `
 }
 `;
 
-/** Hydrate all adocviewer placeholders below a browser DOM root. */
+const initializations = new WeakMap<HTMLElement, Promise<void>>();
+
+// Keep the parser importable in Node.js, where there is no DOM.
+const ViewerElement: typeof HTMLElement =
+	globalThis.HTMLElement ?? (class {} as typeof HTMLElement);
+
+/**
+ * Displays AsciiDoc source and its rendered HTML or HTML code in a browser.
+ *
+ * Importing `@tp/tp-asciidoc` registers `<tp-adocviewer>` without requiring
+ * `@tp/tp-components`. The element reads its initial source from the `value`
+ * attribute, a child `<script type="text/asciidoc">`, or its text content.
+ * Use the script form to preserve literal HTML in the source.
+ *
+ * The optional `layout` attribute accepts `both` (default), `source` or `output`.
+ * The boolean `allow-script` attribute enables scripts in rendered output.
+ * Omit it to keep scripts inactive. Enable it only for trusted content.
+ * The two menus change the layout and switch between rendered HTML and code.
+ *
+ * @example
+ * ```html
+ * <script type="module" src="https://cdn.jsdelivr.net/npm/@tp/tp-asciidoc@1.0.0/+esm"></script>
+ * <tp-adocviewer layout="both">
+ *   <script type="text/asciidoc">
+ * Hello, *AsciiDoc*!
+ *   </script>
+ * </tp-adocviewer>
+ * ```
+ */
+export class TpAdocViewer extends ViewerElement {
+	/**
+	 * Start the viewer once its source has been inserted into the page.
+	 * @returns No value. Viewer initialization is scheduled in a microtask.
+	 */
+	public connectedCallback(): void {
+		// Let the host supply its configured parser before automatic startup.
+		queueMicrotask(() => {
+			if (!this.isConnected || initializations.has(this)) return;
+			ensureStyles(this);
+			void initialize(this, new TpAsciidocParser()).catch((error) => {
+				const output = this.querySelector(".tp-adocviewer-output");
+				if (output) {
+					output.setAttribute("role", "alert");
+					output.textContent = String(error);
+				}
+			});
+		});
+	}
+}
+
+declare global {
+	/** Associate the standalone viewer tag with its DOM class. */
+	interface HTMLElementTagNameMap {
+		/** Element returned when creating a standalone AsciiDoc viewer. */
+		"tp-adocviewer": TpAdocViewer;
+	}
+}
+
+/**
+ * Register the standalone viewer in a browser.
+ * @returns No value. Existing registrations are left unchanged.
+ */
+export function defineAdocViewer(): void {
+	if (
+		typeof customElements !== "undefined" &&
+		!customElements.get("tp-adocviewer")
+	)
+		customElements.define("tp-adocviewer", TpAdocViewer);
+}
+
+/** Queue initialization after the preceding viewer and reuse pending work for the same element. */
+function initialize(
+	element: HTMLElement,
+	parser: TpAsciidocParser,
+	previous: Promise<void> = Promise.resolve(),
+): Promise<void> {
+	const existing = initializations.get(element);
+	if (existing) return Promise.all([previous, existing]).then(() => {});
+	const ready = previous.then(() => hydrate(element, parser));
+	initializations.set(element, ready);
+	return ready;
+}
+
+/**
+ * Initialize viewers in document order and await any initialization already in progress.
+ * @param root DOM subtree containing the viewers.
+ * @param options Optional parser configuration for newly initialized elements.
+ * @returns A promise that resolves when the initial previews are ready.
+ */
 export async function renderAdocViewers(
 	root: ParentNode,
 	options: AdocViewerRuntimeOptions = {},
@@ -166,19 +281,38 @@ export async function renderAdocViewers(
 	ensureStyles(root);
 	const parser = options.parser ?? new TpAsciidocParser();
 
-	for (const candidate of root.querySelectorAll(".tp-adocviewer")) {
+	// Reserve every viewer synchronously, preserving document order for scripts.
+	let ready = Promise.resolve();
+	for (const candidate of root.querySelectorAll(
+		"tp-adocviewer, .tp-adocviewer",
+	)) {
 		if (candidate instanceof HTMLElement) {
-			await hydrate(candidate, parser);
+			ready = initialize(candidate, parser, ready);
 		}
 	}
+	await ready;
 }
 
+/** Read the embedded source, build the controls and render the initial selection. */
 async function hydrate(
 	element: HTMLElement,
 	parser: TpAsciidocParser,
 ): Promise<void> {
-	if (element.dataset.adocviewerRendered === "true") return;
-
+	if (
+		element.localName === "tp-adocviewer" &&
+		!element.querySelector(":scope > template.tp-adocviewer-source")
+	) {
+		const script = element.querySelector(
+			':scope > script[type="text/asciidoc"], :scope > script[type="tp/asciidoc"]',
+		);
+		const source =
+			element.getAttribute("value") ??
+			(script ?? element).textContent?.trim() ??
+			"";
+		const layout = readLayout(element.getAttribute("layout") ?? "both");
+		element.classList.add("tp-adocviewer");
+		element.innerHTML = viewerContent(source, layout);
+	}
 	const template = element.querySelector(".tp-adocviewer-source");
 	const startPane = element.querySelector(".tp-adocviewer-start");
 	const startControls = element.querySelector(".tp-adocviewer-start-controls");
@@ -199,7 +333,10 @@ async function hydrate(
 
 	element.dataset.adocviewerRendered = "true";
 	const source = template.content.textContent ?? "";
-	const allowScript = element.dataset.adocviewerAllowScript === "true";
+	// Older converters emitted the strings "true" and "false" on every viewer.
+	const legacy = element.getAttribute("data-adocviewer-allow-script");
+	const allowScript =
+		element.hasAttribute("allow-script") || legacy === "" || legacy === "true";
 	const sourceContainer =
 		sourcePane instanceof HTMLElement ? sourcePane : startPane;
 	const controlsContainer =
@@ -220,18 +357,21 @@ async function hydrate(
 		});
 	}
 
+	/** Apply the selected pane visibility without converting the source again. */
 	const updateLayout = (): void => {
 		element.dataset.adocviewerLayout = readLayout(layoutSelect.value);
 	};
+	/** Refresh the source and display either HTML code or the rendered document. */
 	const update = async (): Promise<void> => {
 		sourceContainer.replaceChildren(
 			createCodeBlock(currentExample.source, "asciidoc"),
 		);
-		const html = await parser.render(currentExample.source);
+		const html = await parser.convert(currentExample.source);
 		if (modeSelect.value === "html") {
 			outputPane.replaceChildren(createCodeBlock(html, "html"));
 		} else {
 			outputPane.innerHTML = html;
+			await highlightListings(outputPane);
 			if (allowScript) await executeScripts(outputPane);
 		}
 	};
@@ -245,6 +385,7 @@ async function hydrate(
 	await update();
 }
 
+/** Split titled examples into selectable snippets or keep the entire source as one example. */
 function extractExamples(source: string): AdocViewerExample[] {
 	const lines = source.split("\n");
 	const examples: AdocViewerExample[] = [];
@@ -282,6 +423,7 @@ function extractExamples(source: string): AdocViewerExample[] {
 	return examples.length > 0 ? examples : [{ label: "Example", source }];
 }
 
+/** Check whether a delimiter begins an example nested inside the current one. */
 function isNestedExampleOpening(
 	lines: readonly string[],
 	delimiterIndex: number,
@@ -293,6 +435,7 @@ function isNestedExampleOpening(
 	return /^\[[^\]]+\]$/.test(previousLine) || /^\.[^.].*/.test(previousLine);
 }
 
+/** Build the example picker from the available snippet titles. */
 function createExampleSelect(
 	examples: readonly AdocViewerExample[],
 ): HTMLSelectElement {
@@ -310,6 +453,7 @@ function createExampleSelect(
 	return select;
 }
 
+/** Run scripts in document order when permitted, sharing external script loads across viewers. */
 async function executeScripts(root: ParentNode): Promise<void> {
 	for (const previous of root.querySelectorAll("script")) {
 		if (previous.type.trim().toLowerCase().startsWith("tp/")) continue;
@@ -348,6 +492,7 @@ async function executeScripts(root: ParentNode): Promise<void> {
 	await typesetDynamicContent(root);
 }
 
+/** Wait for an external script to load or report an error. */
 function waitForScript(script: HTMLScriptElement): Promise<void> {
 	return new Promise((resolve) => {
 		script.addEventListener("load", () => resolve(), { once: true });
@@ -355,6 +500,7 @@ function waitForScript(script: HTMLScriptElement): Promise<void> {
 	});
 }
 
+/** Refresh syntax highlighting and mathematical notation when the host provides the corresponding libraries. */
 async function typesetDynamicContent(root: ParentNode): Promise<void> {
 	const runtime = globalThis as typeof globalThis & {
 		hljs?: { highlightAll: () => void };
@@ -371,6 +517,7 @@ async function typesetDynamicContent(root: ParentNode): Promise<void> {
 	}
 }
 
+/** Isolate inline script declarations so repeated runs can reuse the same names. */
 function scopeScriptContent(script: HTMLScriptElement): string {
 	const content = script.textContent ?? "";
 	const type = script.type.trim().toLowerCase();
@@ -380,8 +527,41 @@ function scopeScriptContent(script: HTMLScriptElement): string {
 	return isClassicScript ? `\n{\n${content}\n}\n` : content;
 }
 
+/** Apply the dark syntax theme to a preformatted block. */
+function darkCodeBlock(pre: HTMLElement): void {
+	pre.classList.add("tp-dark");
+	pre.dataset.tpHighlightTheme = "dark";
+}
+
+/** Highlight code listings inside the rendered preview. */
+async function highlightListings(output: HTMLElement): Promise<void> {
+	for (const code of output.querySelectorAll<HTMLElement>("pre > code")) {
+		const pre = code.parentElement;
+		if (!pre || pre.classList.contains("tp-light")) continue;
+		darkCodeBlock(pre);
+		// Preserve callouts and any highlighting supplied by the author.
+		if (
+			code.children.length ||
+			code.matches(".nohighlight, [data-highlighted]")
+		)
+			continue;
+		const language =
+			code.dataset.lang ?? code.className.match(/\blanguage-([\w-]+)/)?.[1];
+		if (!language || !/^[\w+-]+$/.test(language)) continue;
+		const highlighter = hljs.getLanguage(language)
+			? hljs
+			: (await import("highlight.js/lib/common")).default;
+		if (highlighter.getLanguage(language)) {
+			code.classList.add(`language-${language}`);
+			highlighter.highlightElement(code);
+		}
+	}
+}
+
+/** Build a highlighted source block for AsciiDoc or HTML. */
 function createCodeBlock(source: string, language: string): HTMLElement {
 	const pre = document.createElement("pre");
+	darkCodeBlock(pre);
 	const code = document.createElement("code");
 	code.className = `language-${language}`;
 	code.textContent = source;
@@ -390,10 +570,12 @@ function createCodeBlock(source: string, language: string): HTMLElement {
 	return pre;
 }
 
+/** Normalize pane visibility, showing both panes for an unknown layout. */
 function readLayout(value: string): "both" | "source" | "output" {
 	return value === "source" || value === "output" ? value : "both";
 }
 
+/** Install the viewer stylesheet once per document. */
 function ensureStyles(root: ParentNode): void {
 	const documentNode = root instanceof Document ? root : root.ownerDocument;
 	if (!documentNode || documentNode.getElementById(STYLE_ID)) return;

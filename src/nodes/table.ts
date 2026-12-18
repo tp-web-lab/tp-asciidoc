@@ -6,6 +6,12 @@ import {
 import type { AsciidocNode, BaseConversion } from "./shared.js";
 import { convertSemanticNode } from "./shared.js";
 
+/**
+ * Apply column widths, layout and cell borders to the HTML table.
+ * @param node The table with row, cell and column settings.
+ * @param base Callback that renders this node with the original HTML5 converter.
+ * @returns HTML for the table and its layout attributes.
+ */
 export async function convertTable(
 	node: AsciidocNode,
 	base: BaseConversion,

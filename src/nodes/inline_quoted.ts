@@ -6,6 +6,12 @@ import {
 	renderComponent,
 } from "./web-component.js";
 
+/**
+ * Render inline formatting, attributed spans and custom elements, including empty spans.
+ * @param node The formatted text and its roles.
+ * @param base Callback that renders this node with the original HTML5 converter.
+ * @returns HTML for the text with its formatting or declared element.
+ */
 export async function convertInlineQuoted(
 	node: AsciidocNode,
 	base: BaseConversion,

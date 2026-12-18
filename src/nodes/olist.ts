@@ -2,6 +2,12 @@ import { listOptionNames, nativeOptionAttributes } from "@tp/tp-utilities";
 import type { AsciidocNode, BaseConversion } from "./shared.js";
 import { convertSemanticNode } from "./shared.js";
 
+/**
+ * Render an ordered list with its counter, marker and spacing settings.
+ * @param node The ordered list with numbering attributes.
+ * @param base Callback that renders this node with the original HTML5 converter.
+ * @returns HTML for the numbered items.
+ */
 export async function convertOlist(
 	node: AsciidocNode,
 	base: BaseConversion,

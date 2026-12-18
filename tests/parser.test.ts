@@ -1,7 +1,27 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { TpAsciidocParser } from "../src/asciidoc.js";
+import { convert, parse, TpAsciidocParser } from "../src/asciidoc.js";
 import { normalizeEmbeddedStylesheet } from "../src/nodes/shared.js";
+
+describe("simplified API", () => {
+	it("reads the document tree and converts the same source with per-call options", async () => {
+		const source = "= Greetings\n\nHello, *{name}*!";
+		const options = { attributes: { name: "Ada", showtitle: "" } };
+		const doc = await parse(source, options);
+		expect(doc.getTitle()).toBe("Greetings");
+		expect(doc.getBlocks()).toHaveLength(1);
+		expect(doc.getAttribute("name")).toBe("Ada");
+		expect(await convert(source, options)).toBe(
+			"<h1>Greetings</h1>\n<p>Hello, <strong>Ada</strong>!</p>",
+		);
+		expect(await convert(source)).toBe(
+			"<p>Hello, <strong>{name}</strong>!</p>",
+		);
+		expect(await convert(source, { standalone: true })).toContain(
+			"<!DOCTYPE html>",
+		);
+	});
+});
 
 describe("TpAsciidocParser", () => {
 	const parser = new TpAsciidocParser();
@@ -206,7 +226,7 @@ describe("TpAsciidocParser", () => {
 		);
 
 		expect(html).toContain('class="tp-adocviewer"');
-		expect(html).toContain('data-adocviewer-allow-script="false"');
+		expect(html).not.toContain("allow-script");
 		expect(html).toContain('class="tp-adocviewer-source"');
 		expect(html).toContain(">Both</option>");
 		expect(html).not.toContain("Disposition");
@@ -220,7 +240,8 @@ describe("TpAsciidocParser", () => {
 			"[adocviewer%allow-script]\n....\nContent.\n....",
 		);
 
-		expect(html).toContain('data-adocviewer-allow-script="true"');
+		expect(html).toMatch(/<tp-adocviewer[^>]* allow-script(?=[ >])/);
+		expect(html).not.toContain("data-adocviewer-allow-script");
 	});
 
 	it("preserves include directives in adocviewer source", async () => {

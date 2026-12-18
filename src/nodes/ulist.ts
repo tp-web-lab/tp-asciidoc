@@ -2,6 +2,12 @@ import { listOptionNames, nativeOptionAttributes } from "@tp/tp-utilities";
 import type { AsciidocNode, BaseConversion } from "./shared.js";
 import { convertSemanticNode } from "./shared.js";
 
+/**
+ * Render an unordered list with custom markers and item spacing.
+ * @param node The unordered list with marker settings.
+ * @param base Callback that renders this node with the original HTML5 converter.
+ * @returns HTML for the bulleted items.
+ */
 export async function convertUlist(
 	node: AsciidocNode,
 	base: BaseConversion,

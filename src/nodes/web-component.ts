@@ -1,5 +1,6 @@
 import type { AsciidocNode } from "./shared.js";
 
+/** HTML attribute name and value. A null value denotes a boolean attribute. */
 type HtmlAttribute = [name: string, value: string | null];
 
 const INLINE_TAGS = new Set([
@@ -63,16 +64,31 @@ const INLINE_TAGS = new Set([
 
 const RAW_TEXT_TAGS = new Set(["script", "style", "textarea", "template"]);
 
+/**
+ * Check whether the element body must bypass AsciiDoc conversion.
+ * @param tag HTML element name to check.
+ * @returns Whether the block body must bypass AsciiDoc substitutions.
+ */
 export function isRawTextTag(tag: string): boolean {
 	return RAW_TEXT_TAGS.has(tag);
 }
 
+/**
+ * Resolve the block style to an HTML tag, using a div for an unstyled open block.
+ * @param node Block whose style specifies the element.
+ * @returns The declared block element name, or `null` if none is recognized.
+ */
 export function readBlockComponentTag(node: AsciidocNode): string | null {
 	const style = readString(node.getStyle?.() ?? node.getAttribute?.("style"));
 	if (!style || style === "open") return "div";
 	return isValidTagName(style) ? style : null;
 }
 
+/**
+ * Recognize an inline HTML tag or custom element in a role declaration.
+ * @param node Inline node whose roles may declare an element.
+ * @returns The inline element name, or `null` if none is recognized.
+ */
 export function readInlineComponentTag(node: AsciidocNode): string | null {
 	const declaration = readString(node.role);
 	// Asciidoctor removes the leading dot from CSS roles. Keep explicit
@@ -86,6 +102,13 @@ export function readInlineComponentTag(node: AsciidocNode): string | null {
 		: null;
 }
 
+/**
+ * Serialize the element and its attributes, handling void tags and redundant paragraph wrappers.
+ * @param node Node supplying element attributes.
+ * @param tag Element name to emit.
+ * @param content Inner markup or raw element text.
+ * @returns Serialized HTML for the element, omitting the end tag for void elements.
+ */
 export function renderComponent(
 	node: AsciidocNode,
 	tag: string,
@@ -126,10 +149,22 @@ export function renderComponent(
 	return `<${tag}${renderedAttributes}>${content}</${tag}>`;
 }
 
+/**
+ * Read unprocessed block text from the source or its constituent lines.
+ * @param node Block providing the source text or lines.
+ * @returns Original text before AsciiDoc substitutions.
+ */
 export function readRawBlockContent(node: AsciidocNode): string {
 	return node.getSource?.() ?? node.getLines?.().join("\n") ?? "";
 }
 
+/**
+ * Combine identifiers, roles, boolean options and named attributes for HTML output.
+ * @param node Node supplying identifiers, roles and named attributes.
+ * @param declarationClasses CSS classes from the element declaration.
+ * @param inlineDeclarations Whether to interpret inline element declarations.
+ * @returns Attribute pairs with a null value for boolean attributes.
+ */
 export function collectHtmlAttributes(
 	node: AsciidocNode,
 	declarationClasses: string[] = [],
@@ -179,6 +214,12 @@ export function collectHtmlAttributes(
 	return mergeAttributes(output);
 }
 
+/**
+ * Recover authored attributes from the enclosing source when inline parsing has discarded them.
+ * @param node Inline node whose parent contains the original source.
+ * @param tag Element name to locate in the declaration.
+ * @returns Attribute pairs recovered from the inline declaration, or an empty list.
+ */
 export function readInlineSourceAttributes(
 	node: AsciidocNode,
 	tag: string,
@@ -188,6 +229,7 @@ export function readInlineSourceAttributes(
 	if (!source || !text) return [];
 
 	if (!tag) {
+		/** Normalize markup and entities for comparison with the original inline text. */
 		const plain = (value: string) =>
 			value
 				.replace(/&amp;/g, "&")
@@ -234,6 +276,7 @@ export function readInlineSourceAttributes(
 		`\\[${escapeRegExp(tag)}((?:[^\\]"']|"[^"]*"|'[^']*')*)\\](#{1,2})${escapeRegExp(text)}\\2`,
 		"i",
 	);
+	/** Normalize markup and entities for comparison with the original inline text. */
 	const plain = (value: string) =>
 		value
 			.replace(/&amp;/g, "&")
@@ -274,6 +317,7 @@ export function readInlineSourceAttributes(
 	});
 }
 
+/** Split comma-separated attributes without splitting quoted values. */
 function splitAttributeList(value: string): string[] {
 	const entries: string[] = [];
 	let quote = "";
@@ -296,16 +340,19 @@ function splitAttributeList(value: string): string[] {
 	return entries.filter(Boolean);
 }
 
+/** Quote special characters before matching a literal tag or text in the source. */
 function escapeRegExp(value: string): string {
 	return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/** Keep the last value for each attribute name in insertion order. */
 function mergeAttributes(attributes: HtmlAttribute[]): HtmlAttribute[] {
 	const merged = new Map<string, string | null>();
 	for (const [name, value] of attributes) merged.set(name, value);
 	return [...merged];
 }
 
+/** Identify parser metadata that should not become an HTML attribute. */
 function isInternalAttribute(name: string): boolean {
 	return [
 		"style",
@@ -317,10 +364,12 @@ function isInternalAttribute(name: string): boolean {
 	].includes(name);
 }
 
+/** Check the syntax of a candidate HTML element name. */
 function isValidTagName(value: string): boolean {
 	return /^[a-z][a-z0-9-]*$/.test(value);
 }
 
+/** Check whether the HTML element omits its closing tag. */
 function isVoidTag(tag: string): boolean {
 	return [
 		"area",
@@ -340,12 +389,14 @@ function isVoidTag(tag: string): boolean {
 	].includes(tag);
 }
 
+/** Convert text and numeric attributes to strings and ignore other values. */
 function readString(value: unknown): string {
 	return typeof value === "string" || typeof value === "number"
 		? String(value)
 		: "";
 }
 
+/** Encode special characters for use inside double-quoted HTML attributes. */
 function escapeAttribute(value: string): string {
 	return value
 		.replaceAll("&", "&amp;")

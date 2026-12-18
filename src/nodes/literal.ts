@@ -7,6 +7,12 @@ import {
 	renderComponent,
 } from "./web-component.js";
 
+/**
+ * Render preformatted text while preserving explicitly encoded trailing whitespace.
+ * @param node The literal block with its original whitespace.
+ * @param base Callback that renders this node with the original HTML5 converter.
+ * @returns Preformatted HTML preserving the literal text.
+ */
 export async function convertLiteral(
 	node: AsciidocNode,
 	base: BaseConversion,

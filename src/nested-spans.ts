@@ -1,4 +1,9 @@
-/** Extend attributed native spans with distinct hash delimiters for deep nesting. */
+/**
+ * Extend attributed native spans with distinct hash delimiters for deep nesting.
+ * @param source AsciiDoc containing nested inline spans.
+ * @param renderInline Callback for converting a nested AsciiDoc fragment to inline HTML.
+ * @returns The prepared source and a function that restores protected fragments in the converted HTML.
+ */
 export async function prepareNestedSpans(
 	source: string,
 	renderInline: (source: string) => Promise<string>,
@@ -6,6 +11,7 @@ export async function prepareNestedSpans(
 	let prefix = "TPNESTEDSPAN";
 	while (source.includes(prefix)) prefix += "X";
 	const literalOutput: [string, string][] = [];
+	/** Replace a literal fragment with a unique token before processing nested spans. */
 	const literal = (value: string) => {
 		const token = `${prefix}CODE${literalOutput.length}END`;
 		literalOutput.push([
@@ -63,6 +69,7 @@ export async function prepareNestedSpans(
 			prepared.slice(end.index + hashes.length);
 		pattern.lastIndex = match.index + token.length;
 	}
+	/** Substitute the original literal fragments for their tokens. */
 	const restoreLiterals = (text: string) =>
 		protectedParts.reduce(
 			(out, value, index) =>

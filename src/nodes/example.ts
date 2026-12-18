@@ -8,6 +8,12 @@ import {
 	renderComponent,
 } from "./web-component.js";
 
+/**
+ * Render a figure, media container or custom element according to the example block attributes.
+ * @param node The example block and its element declaration.
+ * @param base Callback that renders this node with the original HTML5 converter.
+ * @returns HTML for the example or the element selected by its attributes.
+ */
 export async function convertExample(
 	node: AsciidocNode,
 	base: BaseConversion,

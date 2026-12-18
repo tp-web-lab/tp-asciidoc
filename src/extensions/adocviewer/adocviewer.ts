@@ -13,6 +13,12 @@ const PROTECTED_INCLUDE = "__TP_ADOCVIEWER_INCLUDE__::";
 
 /** Protects include directives until the adocviewer runtime parses its source. */
 export class AdocViewerIncludePreprocessor extends Preprocessor {
+	/**
+	 * Defer includes in viewer examples until their source is converted.
+	 * @param _document Document being preprocessed. The processor only needs its reader.
+	 * @param reader Reader containing the original AsciiDoc lines.
+	 * @returns The same reader with viewer includes protected.
+	 */
 	override process(
 		_document: Document,
 		reader: PreprocessorReader,
@@ -26,12 +32,23 @@ export class AdocViewerIncludePreprocessor extends Preprocessor {
  * Delimited `[adocviewer]` block that emits a browser-hydratable placeholder.
  */
 export class AdocViewerBlock extends BlockProcessor {
+	/** Registration settings read by Asciidoctor. */
 	static config = {
+		/** Name used in AsciiDoc source. */
 		name: "adocviewer",
+		/** Block contexts accepted by this processor. */
 		contexts: ["listing", "literal", "open"],
+		/** Preserve the block body without AsciiDoc substitutions. */
 		contentModel: "verbatim",
 	};
 
+	/**
+	 * Restore deferred includes and emit a viewer placeholder as a passthrough block.
+	 * @param parent Block containing this declaration.
+	 * @param reader Reader for the verbatim block body.
+	 * @param attributes Viewer layout and behavior options.
+	 * @returns A passthrough block containing the viewer placeholder.
+	 */
 	override process(
 		parent: AbstractBlock,
 		reader: Reader,
@@ -47,12 +64,17 @@ export class AdocViewerBlock extends BlockProcessor {
 	}
 }
 
-/** Register adocviewer in an Asciidoctor document extension registry. */
+/**
+ * Register adocviewer in an Asciidoctor document extension registry.
+ * @param registry Asciidoctor extension registry that will receive the viewer preprocessor and block processor.
+ * @returns No value. Registration modifies the supplied registry.
+ */
 export function registerAdocViewer(registry: Registry): void {
 	registry.preprocessor(AdocViewerIncludePreprocessor);
 	registry.block(AdocViewerBlock);
 }
 
+/** Mask include directives in viewer blocks in place before the outer document is parsed. */
 function protectAdocViewerIncludes(lines: string[]): void {
 	let pendingAdocViewer = false;
 	let delimiter = "";
@@ -84,6 +106,7 @@ function protectAdocViewerIncludes(lines: string[]): void {
 	}
 }
 
+/** Encode the source and display settings for the browser viewer. */
 function renderPlaceholder(
 	source: string,
 	attributes: Record<string, unknown>,
@@ -99,8 +122,17 @@ function renderPlaceholder(
 		? ` data-tp-source="${escapeAttribute(sourceContext)}"`
 		: "";
 
-	return `<div${idAttribute} class="${escapeAttribute(classes)}" data-adocviewer-layout="${layout}" data-adocviewer-allow-script="${allowScript}"${sourceAttribute}>
-<template class="tp-adocviewer-source">${escapeHtml(source)}</template>
+	return `<tp-adocviewer${idAttribute} class="${escapeAttribute(classes)}" data-adocviewer-layout="${layout}"${allowScript ? " allow-script" : ""}${sourceAttribute}>${viewerContent(source, layout)}</tp-adocviewer>`;
+}
+
+/**
+ * Shared markup for authored HTML and converted AsciiDoc viewers.
+ * @param source AsciiDoc text to embed in the viewer.
+ * @param layout Initial pane selection (`both`, `source` or `output`).
+ * @returns Inner HTML containing the source template, controls and preview panes.
+ */
+export function viewerContent(source: string, layout: string): string {
+	return `<template class="tp-adocviewer-source">${escapeHtml(source)}</template>
 <div class="tp-adocviewer-toolbar">
 <label>
 <select class="tp-adocviewer-layout" aria-label="Layout">
@@ -122,10 +154,10 @@ function renderPlaceholder(
 </div>
 <div class="tp-adocviewer-end">
 <div class="tp-adocviewer-output"></div>
-</div>
 </div>`;
 }
 
+/** Check whether an option is enabled on the viewer block. */
 function hasOption(attributes: Record<string, unknown>, name: string): boolean {
 	if (`${name}-option` in attributes) return true;
 
@@ -142,6 +174,7 @@ function hasOption(attributes: Record<string, unknown>, name: string): boolean {
 	return false;
 }
 
+/** Read a viewer attribute from the Asciidoctor attribute map. */
 function readAttribute(
 	attributes: Record<string, unknown>,
 	name: string,
@@ -152,10 +185,12 @@ function readAttribute(
 		: "";
 }
 
+/** Select the initial panes, defaulting to both source and output. */
 function readLayout(value: string): "both" | "source" | "output" {
 	return value === "source" || value === "output" ? value : "both";
 }
 
+/** Escape source text for embedding in HTML. */
 function escapeHtml(value: string): string {
 	return value
 		.replaceAll("&", "&amp;")
@@ -163,6 +198,7 @@ function escapeHtml(value: string): string {
 		.replaceAll(">", "&gt;");
 }
 
+/** Escape a value for a quoted HTML attribute. */
 function escapeAttribute(value: string): string {
 	return escapeHtml(value).replaceAll('"', "&quot;");
 }

@@ -1,6 +1,7 @@
 import type { AsciidocNode, BaseConversion } from "./shared.js";
 import { convertSemanticNode } from "./shared.js";
 
+/** Escape author and revision fields before inserting them into the document header. */
 function escapeHtml(value: unknown): string {
 	return String(value ?? "")
 		.replaceAll("&", "&amp;")
@@ -9,7 +10,12 @@ function escapeHtml(value: unknown): string {
 		.replaceAll(">", "&gt;");
 }
 
-/** Include document metadata when the embedded output displays its title. */
+/**
+ * Include document metadata when the embedded output displays its title.
+ * @param node The document root.
+ * @param base Callback that renders this node with the original HTML5 converter.
+ * @returns An embeddable HTML fragment without the document shell.
+ */
 export async function convertEmbedded(
 	node: AsciidocNode,
 	base: BaseConversion,

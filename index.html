@@ -255,8 +255,7 @@ This kitten is as cute as he is playful. Bring him home today!<br />
 --
 
 [style]
---
-++++
+======
 .card-overview {
   max-width: 300px;
 }
@@ -270,8 +269,7 @@ This kitten is as cute as he is playful. Bring him home today!<br />
   justify-content: space-between;
   align-items: center;
 }
-++++
---
+======
 ====
 
 .Code highlighting
@@ -371,12 +369,8 @@ lorem::paragraph[length=2,wordsPerSentence=7,seed=42]
 		</main>
 
 		<script type="module">
-			import {
-				renderAdocViewers,
-				TpAsciidocParser,
-			} from "/src/asciidoc.ts";
+			import { convert } from "/src/asciidoc.ts";
 
-			const parser = new TpAsciidocParser();
 			const source = document.querySelector("#source");
 			const output = document.querySelector("#output");
 			const error = document.querySelector("#error");
@@ -387,8 +381,7 @@ lorem::paragraph[length=2,wordsPerSentence=7,seed=42]
 				button.disabled = true;
 
 				try {
-					output.innerHTML = await parser.render(source.value);
-					await renderAdocViewers(output, { parser });
+					output.innerHTML = await convert(source.value);
 				} catch (cause) {
 					output.replaceChildren();
 					error.textContent =

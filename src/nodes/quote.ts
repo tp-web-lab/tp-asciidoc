@@ -1,6 +1,12 @@
 import type { AsciidocNode, BaseConversion } from "./shared.js";
 import { convertSemanticNode } from "./shared.js";
 
+/**
+ * Render a block quotation and retain a figure for its title or attribution when present.
+ * @param node The quotation with optional attribution.
+ * @param base Callback that renders this node with the original HTML5 converter.
+ * @returns HTML for the quotation and any attribution.
+ */
 export async function convertQuote(
 	node: AsciidocNode,
 	base: BaseConversion,
