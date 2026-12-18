@@ -16,9 +16,9 @@ You can mix AsciiDoc with standard HTML custom elements. These elements can rend
 their content in the light DOM or a shadow DOM. To use a component that exists
 only in a framework’s virtual DOM, first expose it as a custom element.
 
-Documentation : [https://tp-web-lab.github.io/tp-docs/asciidoc/](https://tp-web-lab.github.io/tp-docs/asciidoc/)
-
 **tp-asciidoc** is published under the [European Union Public Licence (EUPL) 1.2](./LICENSE).
+
+**Documentation** : [https://tp-web-lab.github.io/tp-docs/asciidoc/](https://tp-web-lab.github.io/tp-docs/asciidoc/)
 
 ## Quick start
 
