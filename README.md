@@ -1,5 +1,7 @@
 # @tp/tp-asciidoc
 
+**tp-asciidoc** is part of the <a href="https://tp-web-lab.github.io/tp-docs/" target="_blank" rel="noopener noreferrer"><img src="https://tp-web-lab.github.io/tp-docs/logo-tp.svg" alt="TP" width="24" height="24" align="middle"> web ecosystem</a>, a collection of web tools designed for creating **interactive technical documents for educational purposes**.
+
 **tp-asciidoc** is an adaptation of [Asciidoctor.js](https://github.com/asciidoctor/asciidoctor.js)
 designed specifically for the browser. Its only output format is
 [**semantic HTML**](https://developer.mozilla.org/en-US/curriculum/core/semantic-html/).

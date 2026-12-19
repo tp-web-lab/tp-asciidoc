@@ -159,17 +159,20 @@ Hello, *Ada*!
 		["data-adocviewer-allow-script", true],
 		['data-adocviewer-allow-script="true"', true],
 		['data-adocviewer-allow-script="false"', false],
-	] as const)("handles script activation for HTML attributes %s", async (attrs, enabled) => {
-		const root = document.createElement("main");
-		root.innerHTML = `<tp-adocviewer ${attrs}></tp-adocviewer>`;
-		root.firstElementChild?.setAttribute(
-			"value",
-			"++++\n<script>void 0</script>\n++++",
-		);
-		await renderAdocViewers(root);
-		const script = root.querySelector(".tp-adocviewer-output script");
-		expect(script?.hasAttribute("data-adocviewer-executed")).toBe(enabled);
-	});
+	] as const)(
+		"handles script activation for HTML attributes %s",
+		async (attrs, enabled) => {
+			const root = document.createElement("main");
+			root.innerHTML = `<tp-adocviewer ${attrs}></tp-adocviewer>`;
+			root.firstElementChild?.setAttribute(
+				"value",
+				"++++\n<script>void 0</script>\n++++",
+			);
+			await renderAdocViewers(root);
+			const script = root.querySelector(".tp-adocviewer-output script");
+			expect(script?.hasAttribute("data-adocviewer-executed")).toBe(enabled);
+		},
+	);
 
 	it("only activates script elements when allow-script is enabled", async () => {
 		const parser = new TpAsciidocParser();
@@ -245,6 +248,46 @@ Hello, *Ada*!
 		expect(root.querySelector(".tp-adocviewer-output")?.innerHTML).toBe(
 			"<p>Second <strong>content</strong>.</p>",
 		);
+	});
+
+	it("switches between lists inside nested example delimiters", async () => {
+		const root = document.createElement("div");
+		root.innerHTML = await convert(`[adocviewer]
+====
+.Unordered list
+=====
+* Apples
+* Pears
+=====
+
+.Ordered list
+=====
+. Apples
+. Pears
+=====
+====`);
+		await renderAdocViewers(root);
+		const select = root.querySelector<HTMLSelectElement>(
+			".tp-adocviewer-example",
+		);
+		if (!select) throw new Error("Missing example selector");
+		expect(Array.from(select.options, (option) => option.textContent)).toEqual([
+			"Unordered list",
+			"Ordered list",
+		]);
+		expect(root.querySelectorAll(".tp-adocviewer-output ul li")).toHaveLength(
+			2,
+		);
+		select.value = "1";
+		select.dispatchEvent(new Event("change"));
+		await vi.waitFor(() =>
+			expect(root.querySelectorAll(".tp-adocviewer-output ol li")).toHaveLength(
+				2,
+			),
+		);
+		expect(
+			root.querySelector(".tp-adocviewer-source-output")?.textContent,
+		).toContain(". Apples");
 	});
 
 	it("preserves declarative component scripts in titled examples", async () => {

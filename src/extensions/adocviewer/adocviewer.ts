@@ -37,7 +37,7 @@ export class AdocViewerBlock extends BlockProcessor {
 		/** Name used in AsciiDoc source. */
 		name: "adocviewer",
 		/** Block contexts accepted by this processor. */
-		contexts: ["listing", "literal", "open"],
+		contexts: ["listing", "literal", "open", "example"],
 		/** Preserve the block body without AsciiDoc substitutions. */
 		contentModel: "verbatim",
 	};
@@ -98,7 +98,7 @@ function protectAdocViewerIncludes(lines: string[]): void {
 		}
 
 		if (pendingAdocViewer) {
-			if (/^(?:\.{4,}|-{2,})$/.test(line)) {
+			if (/^(?:\.{4,}|-{2,}|={4,})$/.test(line)) {
 				delimiter = line;
 			}
 			pendingAdocViewer = false;

@@ -392,7 +392,7 @@ function extractExamples(source: string): AdocViewerExample[] {
 	let index = 0;
 
 	while (index < lines.length - 1) {
-		const title = lines[index]?.match(/^\.([^.].*)$/)?.[1]?.trim();
+		const title = lines[index]?.match(/^\.([^.\s].*)$/)?.[1]?.trim();
 		const delimiter = lines[index + 1]?.match(/^(={4,})\s*$/)?.[1];
 
 		if (!title || !delimiter) {
@@ -432,7 +432,7 @@ function isNestedExampleOpening(
 	while (previousIndex >= 0 && lines[previousIndex]?.trim() === "")
 		previousIndex -= 1;
 	const previousLine = lines[previousIndex]?.trim() ?? "";
-	return /^\[[^\]]+\]$/.test(previousLine) || /^\.[^.].*/.test(previousLine);
+	return /^\[[^\]]+\]$/.test(previousLine) || /^\.[^.\s].*/.test(previousLine);
 }
 
 /** Build the example picker from the available snippet titles. */

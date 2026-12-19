@@ -74,11 +74,11 @@
   "license": "EUPL-1.2",
   "dependencies": {
     "@asciidoctor/core": "^4.0.6",
-    "highlight.js": "^11.11.1",
-    "@tp/tp-utilities": "workspace:*"
+    "highlight.js": "^11.11.1"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.5",
+    "@tp/tp-utilities": "workspace:*",
     "@types/jsdom": "^28.0.3",
     "@types/node": "^26.1.2",
     "glob": "^13.0.6",
