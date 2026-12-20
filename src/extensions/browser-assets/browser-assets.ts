@@ -1,5 +1,6 @@
 import { type Document, Postprocessor, type Registry } from "@asciidoctor/core";
 import { toolLoadedScript } from "@tp/tp-utilities";
+import { MATHJAX_URL } from "@tp/tp-utilities/mathjax";
 
 const HIGHLIGHT_ASSETS = `<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.11.1/highlight.min.js" data-tp-asciidoc-asset="highlight.js"></script>
 <script data-tp-asciidoc-asset="highlight.js">
@@ -46,7 +47,7 @@ if (!globalThis.MathJax?.startup?.promise) globalThis.MathJax = {
 };
 globalThis.MathJax.startup?.promise?.then(() => { ${MATHJAX_READY} });
 </script>
-<script id="tp-mathjax-script" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-svg.js" data-tp-asciidoc-asset="mathjax"></script>
+<script id="tp-mathjax-script" src="${MATHJAX_URL}" data-tp-asciidoc-asset="mathjax"></script>
 <script data-tp-asciidoc-asset="mathjax">
 (() => {
   const ready = () => globalThis.MathJax.startup.promise.then(() => { ${MATHJAX_READY} });

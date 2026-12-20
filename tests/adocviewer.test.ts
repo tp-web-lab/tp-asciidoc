@@ -385,3 +385,13 @@ Second content.
 		).toContain(":showtitle:\n:toc:\n\nPreamble.");
 	});
 });
+
+it("passes the readonly option through to the AsciiDoc viewer", async () => {
+	const root = document.createElement("div");
+	root.innerHTML = await new TpAsciidocParser().render(
+		"[adocviewer%readonly]\n====\nHello\n====",
+	);
+	expect(root.querySelector("tp-adocviewer")?.hasAttribute("readonly")).toBe(
+		true,
+	);
+});

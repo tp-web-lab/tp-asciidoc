@@ -1,3 +1,4 @@
+import { fetchSourceText } from "@tp/tp-utilities/resources";
 import {
 	convert,
 	type Document,
@@ -176,10 +177,7 @@ export class TpAsciidocParser {
 
 	/** Fetch the document and infer a base directory for relative includes when none was supplied. */
 	private async fetchSource(url: string | URL, options: TpAsciidocOptions) {
-		const response = await fetch(url);
-		if (!response.ok)
-			throw new Error(`Could not load ${url} (HTTP ${response.status})`);
-		const source = await response.text();
+		const { response, source } = await fetchSourceText(url);
 		const settings = { ...options };
 		if (
 			settings.base_dir == null &&

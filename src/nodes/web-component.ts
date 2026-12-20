@@ -1,3 +1,4 @@
+import { escapeHtmlAttribute as escapeAttribute } from '@tp/tp-utilities/html';
 import type { AsciidocNode } from "./shared.js";
 
 /** HTML attribute name and value. A null value denotes a boolean attribute. */
@@ -394,13 +395,4 @@ function readString(value: unknown): string {
 	return typeof value === "string" || typeof value === "number"
 		? String(value)
 		: "";
-}
-
-/** Encode special characters for use inside double-quoted HTML attributes. */
-function escapeAttribute(value: string): string {
-	return value
-		.replaceAll("&", "&amp;")
-		.replaceAll('"', "&quot;")
-		.replaceAll("<", "&lt;")
-		.replaceAll(">", "&gt;");
 }

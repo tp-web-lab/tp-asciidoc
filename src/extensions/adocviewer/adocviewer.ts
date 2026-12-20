@@ -8,6 +8,8 @@ import {
 	type Reader,
 	type Registry,
 } from "@asciidoctor/core";
+import { escapeHtmlText as escapeHtml } from "@tp/tp-utilities/html";
+import { readViewerLayout as readLayout } from "@tp/tp-utilities/viewer";
 
 const PROTECTED_INCLUDE = "__TP_ADOCVIEWER_INCLUDE__::";
 
@@ -116,13 +118,16 @@ function renderPlaceholder(
 	const sourceContext = readAttribute(attributes, "data-tp-source");
 	const layout = readLayout(readAttribute(attributes, "layout"));
 	const allowScript = hasOption(attributes, "allow-script");
+	const readonly =
+		hasOption(attributes, "readonly") ||
+		readAttribute(attributes, "readonly") === "true";
 	const classes = ["tp-adocviewer", role].filter(Boolean).join(" ");
 	const idAttribute = id ? ` id="${escapeAttribute(id)}"` : "";
 	const sourceAttribute = sourceContext
 		? ` data-tp-source="${escapeAttribute(sourceContext)}"`
 		: "";
 
-	return `<tp-adocviewer${idAttribute} class="${escapeAttribute(classes)}" data-adocviewer-layout="${layout}"${allowScript ? " allow-script" : ""}${sourceAttribute}>${viewerContent(source, layout)}</tp-adocviewer>`;
+	return `<tp-adocviewer${idAttribute} class="${escapeAttribute(classes)}" data-adocviewer-layout="${layout}"${allowScript ? " allow-script" : ""}${readonly ? " readonly" : ""}${sourceAttribute}>${viewerContent(source, layout)}</tp-adocviewer>`;
 }
 
 /**
@@ -183,19 +188,6 @@ function readAttribute(
 	return typeof value === "string" || typeof value === "number"
 		? String(value)
 		: "";
-}
-
-/** Select the initial panes, defaulting to both source and output. */
-function readLayout(value: string): "both" | "source" | "output" {
-	return value === "source" || value === "output" ? value : "both";
-}
-
-/** Escape source text for embedding in HTML. */
-function escapeHtml(value: string): string {
-	return value
-		.replaceAll("&", "&amp;")
-		.replaceAll("<", "&lt;")
-		.replaceAll(">", "&gt;");
 }
 
 /** Escape a value for a quoted HTML attribute. */

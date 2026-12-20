@@ -1,3 +1,5 @@
+import { createExampleSelect, readViewerLayout as readLayout, createViewerCodeBlock } from "@tp/tp-utilities/viewer";
+import { type Highlighter, highlightCode } from "@tp/tp-utilities/highlight";
 import hljs from "highlight.js/lib/core";
 import asciidocLanguage from "highlight.js/lib/languages/asciidoc";
 import xmlLanguage from "highlight.js/lib/languages/xml";
@@ -344,7 +346,7 @@ async function hydrate(
 	const examples = extractExamples(source);
 	let currentExample = examples[0] ?? { label: "Example", source };
 	const exampleSelect =
-		examples.length > 1 ? createExampleSelect(examples) : null;
+		examples.length > 1 ? createExampleSelect(examples, "tp-adocviewer-example") : null;
 
 	if (exampleSelect) {
 		controlsContainer.append(exampleSelect);
@@ -435,27 +437,15 @@ function isNestedExampleOpening(
 	return /^\[[^\]]+\]$/.test(previousLine) || /^\.[^.\s].*/.test(previousLine);
 }
 
-/** Build the example picker from the available snippet titles. */
-function createExampleSelect(
-	examples: readonly AdocViewerExample[],
-): HTMLSelectElement {
-	const select = document.createElement("select");
-	select.className = "tp-adocviewer-example";
-	select.setAttribute("aria-label", "Example");
-
-	for (const [index, example] of examples.entries()) {
-		const option = document.createElement("option");
-		option.value = String(index);
-		option.textContent = example.label;
-		select.append(option);
-	}
-
-	return select;
-}
-
 /** Run scripts in document order when permitted, sharing external script loads across viewers. */
 async function executeScripts(root: ParentNode): Promise<void> {
 	for (const previous of root.querySelectorAll("script")) {
+		// Listings in this viewer have already been highlighted locally. The
+		// standalone loader would call highlightAll() on the entire host page.
+		if (previous.dataset.tpAsciidocAsset === "highlight.js") {
+			previous.remove();
+			continue;
+		}
 		if (previous.type.trim().toLowerCase().startsWith("tp/")) continue;
 
 		const source = previous.src;
@@ -503,14 +493,16 @@ function waitForScript(script: HTMLScriptElement): Promise<void> {
 /** Refresh syntax highlighting and mathematical notation when the host provides the corresponding libraries. */
 async function typesetDynamicContent(root: ParentNode): Promise<void> {
 	const runtime = globalThis as typeof globalThis & {
-		hljs?: { highlightAll: () => void };
+		hljs?: Highlighter;
 		MathJax?: {
 			startup?: { promise?: Promise<unknown> };
 			typesetPromise?: (roots: ParentNode[]) => Promise<unknown>;
 		};
 	};
 
-	runtime.hljs?.highlightAll();
+	const host = runtime.hljs;
+	if (host?.highlightElement)
+		await highlightCode(root, { resolve: () => host, detect: true });
 	if (runtime.MathJax?.typesetPromise) {
 		await runtime.MathJax.startup?.promise;
 		await runtime.MathJax.typesetPromise([root]);
@@ -535,44 +527,26 @@ function darkCodeBlock(pre: HTMLElement): void {
 
 /** Highlight code listings inside the rendered preview. */
 async function highlightListings(output: HTMLElement): Promise<void> {
-	for (const code of output.querySelectorAll<HTMLElement>("pre > code")) {
-		const pre = code.parentElement;
-		if (!pre || pre.classList.contains("tp-light")) continue;
-		darkCodeBlock(pre);
-		// Preserve callouts and any highlighting supplied by the author.
-		if (
-			code.children.length ||
-			code.matches(".nohighlight, [data-highlighted]")
-		)
-			continue;
-		const language =
-			code.dataset.lang ?? code.className.match(/\blanguage-([\w-]+)/)?.[1];
-		if (!language || !/^[\w+-]+$/.test(language)) continue;
-		const highlighter = hljs.getLanguage(language)
-			? hljs
-			: (await import("highlight.js/lib/common")).default;
-		if (highlighter.getLanguage(language)) {
-			code.classList.add(`language-${language}`);
-			highlighter.highlightElement(code);
-		}
-	}
+	await highlightCode(output, {
+		selector: "pre:not(.tp-light) > code",
+		prepare(code) {
+			if (code.parentElement) darkCodeBlock(code.parentElement);
+		},
+		async resolve(language) {
+			return language && hljs.getLanguage(language)
+				? hljs
+				: (await import("highlight.js/lib/common")).default;
+		},
+	});
 }
 
 /** Build a highlighted source block for AsciiDoc or HTML. */
 function createCodeBlock(source: string, language: string): HTMLElement {
-	const pre = document.createElement("pre");
-	darkCodeBlock(pre);
-	const code = document.createElement("code");
-	code.className = `language-${language}`;
-	code.textContent = source;
-	hljs.highlightElement(code);
-	pre.append(code);
-	return pre;
-}
-
-/** Normalize pane visibility, showing both panes for an unknown layout. */
-function readLayout(value: string): "both" | "source" | "output" {
-	return value === "source" || value === "output" ? value : "both";
+	const pre = createViewerCodeBlock(source, language);
+ darkCodeBlock(pre);
+ const code = pre.querySelector("code");
+ if (code) hljs.highlightElement(code);
+ return pre;
 }
 
 /** Install the viewer stylesheet once per document. */
